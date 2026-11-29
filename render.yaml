@@ -3,8 +3,9 @@ services:
     name: naval-command-online
     runtime: node
     plan: free
-    buildCommand: npm install && npm run build -w client
+    buildCommand: npm install --include=dev && npm run build -w client
     startCommand: npm run start -w server
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production

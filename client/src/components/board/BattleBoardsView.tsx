@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Crosshair } from 'lucide-react';
+import { Crosshair } from 'lucide-react';
 import {
   SHIP_DEFINITIONS,
   WEAPON_DEFINITIONS,
@@ -392,8 +392,6 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
                         bg = 'bg-amber-500/25 border-amber-400/80';
                       } else if (status === 'mine_triggered') {
                         bg = 'bg-orange-500/25 border-orange-400/70';
-                      } else if (status === 'crate_collected') {
-                        bg = 'bg-teal-500/20 border-teal-400/50';
                       } else if (status === 'miss') {
                         bg = 'bg-navy-900/70 border-navy-800/70';
                       } else if (revealedEnemy) {
@@ -497,12 +495,9 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
                           {status === 'mine_triggered' && (
                             <SeaMineIcon className="w-3.5 h-3.5 text-orange-300" />
                           )}
-                          {status === 'crate_collected' && (
-                            <Check className="w-3 h-3 text-teal-300" />
-                          )}
 
                           {/* Active Airdrop Crate */}
-                          {airdrop && status === 'unknown' && (
+                          {airdrop && (status === 'unknown' || status === 'crate_collected') && (
                             <div className="flex flex-col items-center justify-center text-amber-300 animate-pulse">
                               <SupplyDropIcon className="w-3.5 h-3.5" />
                             </div>
