@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background-color: #09111e;
+    background-image: radial-gradient(ellipse at 50% 0%, #13253e 0%, #09111e 72%);
+    color: #f1f5f9;
+  }
+}
+
+/* Subtle clean scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0b1524;
+}
+::-webkit-scrollbar-thumb {
+  background: #233856;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #35547e;
+}

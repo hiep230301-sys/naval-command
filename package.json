@@ -1,0 +1,21 @@
+{
+  "name": "naval-command-online",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Naval Command — Real-time 2-Player & AI Tactical Naval Grid Strategy Game",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n SERVER,CLIENT -c cyan,green \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client && npm run build -w server",
+    "start": "npm run start -w server",
+    "test": "npm run test -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "typescript": "^5.7.2"
+  }
+}

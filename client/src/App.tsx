@@ -1,0 +1,501 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  WEAPON_DEFINITIONS,
+  type BattleLogEntry,
+  type ClientGameState,
+  type FireShotPayload,
+  type FleetSubmissionPayload,
+  type MapSizeId,
+  type RadioQuickMessageId,
+  type RoomConfig,
+  type ShotOutcomeSummary,
+  type TorpedoDirection,
+  type WeaponId,
+} from '@naval-command/shared';
+import {
+  clearStoredSession,
+  gameSocket,
+  loadStoredSession,
+  saveStoredSession,
+} from './socket/socketClient';
+import { soundEngine, type SoundEffectId } from './audio/soundEngine';
+import { CommandLobby } from './components/lobby/CommandLobby';
+import { WaitingRoomLobby } from './components/lobby/WaitingRoomLobby';
+import { PlacementView } from './components/placement/PlacementView';
+import { BattleBoardsView } from './components/board/BattleBoardsView';
+import { BattleTopHud } from './components/hud/BattleTopHud';
+import { WeaponsArsenalBar } from './components/hud/WeaponsArsenalBar';
+import { BattleCommsPanel } from './components/hud/BattleCommsPanel';
+import { GameOverModal } from './components/hud/GameOverModal';
+
+interface TacticalAlert {
+  id: string;
+  tone: 'teal' | 'amber' | 'rose' | 'sky';
+  text: string;
+}
+
+export function App() {
+  const [gameState, setGameState] = useState<ClientGameState | null>(null);
+  const [socketConnected, setSocketConnected] = useState<boolean>(gameSocket.connected);
+  const [isQuickMatching, setIsQuickMatching] = useState<boolean>(false);
+  const [selectedWeapon, setSelectedWeapon] = useState<WeaponId>('standard');
+  const [torpedoDirection, setTorpedoDirection] = useState<TorpedoDirection>('from_left');
+  const [isFiring, setIsFiring] = useState<boolean>(false);
+  const [commsOpen, setCommsOpen] = useState<boolean>(false);
+  const [seenLogCount, setSeenLogCount] = useState<number>(0);
+  const [alerts, setAlerts] = useState<TacticalAlert[]>([]);
+
+  const playerNameRef = useRef<string>('Chỉ Huy');
+  const mySlotRef = useRef<0 | 1 | undefined>(undefined);
+  mySlotRef.current = gameState?.mySlot;
+
+  const initialJoinCode = useMemo(() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('room');
+    return code ? code.trim().toUpperCase() : undefined;
+  }, []);
+
+  // Automatically switch CC0 Background Music track between Lobby/Placement and Battle!
+  useEffect(() => {
+    if (!gameState || gameState.phase === 'lobby_waiting' || gameState.phase === 'placement') {
+      soundEngine.setBgmTrack('lobby');
+    } else {
+      soundEngine.setBgmTrack('battle');
+    }
+  }, [gameState?.phase]);
+
+  useEffect(() => {
+    if (commsOpen && gameState) {
+      setSeenLogCount(gameState.battleLog.length);
+    }
+  }, [commsOpen, gameState?.battleLog.length, gameState]);
+
+  const unreadLogCount = gameState
+    ? Math.max(0, gameState.battleLog.length - seenLogCount)
+    : 0;
+
+  const pushAlert = useCallback((tone: TacticalAlert['tone'], text: string) => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setAlerts((prev) => [...prev.slice(-2), { id, tone, text }]);
+    window.setTimeout(() => {
+      setAlerts((prev) => prev.filter((a) => a.id !== id));
+    }, 3600);
+  }, []);
+
+  const handleShotAudioAndAlerts = useCallback(
+    (outcome: ShotOutcomeSummary, mySlot: 0 | 1 | undefined) => {
+      if (outcome.weaponId === 'sonar') {
+        soundEngine.play('sonar_ping');
+        if (outcome.shooterSlot === mySlot && typeof outcome.sonarCount === 'number') {
+          pushAlert('sky', `Quét Sonar hoàn tất: Phát hiện ${outcome.sonarCount} đốt tàu quanh vùng 3×3.`);
+        }
+        return;
+      }
+
+      soundEngine.play(outcome.weaponId === 'torpedo' ? 'torpedo_launch' : 'cannon_fire');
+
+      window.setTimeout(() => {
+        if (outcome.triggeredMine) {
+          soundEngine.play('mine_blast');
+          pushAlert(
+            'rose',
+            outcome.shooterSlot === mySlot
+              ? 'Trúng thuỷ lôi địch! Lượt bắn kết thúc ngay và lộ 1 toạ độ sân nhà.'
+              : 'Đối phương vướng thuỷ lôi của bạn! Đã cắt lượt địch & lộ 1 ô sân địch.'
+          );
+          return;
+        }
+
+        if (outcome.sunkShipAnnouncement) {
+          soundEngine.play('ship_sunk');
+          const msg = outcome.sunkShipAnnouncement.encrypted
+            ? 'Xác nhận: Đã đánh chìm 1 tàu chiến đối phương!'
+            : `Đã đánh chìm: ${outcome.sunkShipAnnouncement.className}!`;
+          pushAlert(outcome.shooterSlot === mySlot ? 'teal' : 'rose', msg);
+        } else if (outcome.impactedCells.some((c) => c.result === 'armor_cracked')) {
+          soundEngine.play('armor_clang');
+          if (outcome.shooterSlot === mySlot) {
+            pushAlert('amber', 'Nứt Giáp Bọc Thép (còn 1 HP) — Giữ nguyên lượt bắn!');
+          }
+        } else if (outcome.hitAnyShip) {
+          soundEngine.play(outcome.weaponId === 'napalm' ? 'napalm_burn' : 'hit_explosion');
+        } else if (outcome.collectedWeapons.length > 0) {
+          soundEngine.play('crate_pickup');
+        } else {
+          soundEngine.play('water_splash');
+        }
+
+        if (outcome.collectedWeapons.length > 0 && outcome.shooterSlot === mySlot) {
+          const names = outcome.collectedWeapons
+            .map((w) => WEAPON_DEFINITIONS[w].shortName)
+            .join(', ');
+          pushAlert('teal', `Tiếp tế đạn thành công: +${names}`);
+        }
+      }, 130);
+    },
+    [pushAlert]
+  );
+
+  useEffect(() => {
+    const attemptRestore = () => {
+      const stored = loadStoredSession();
+      if (!stored) return;
+      gameSocket.emit(
+        'reconnect_session',
+        { roomCode: stored.roomCode, sessionToken: stored.sessionToken },
+        (res) => {
+          if (!res.ok) clearStoredSession();
+          else playerNameRef.current = stored.playerName;
+        }
+      );
+    };
+
+    const onConnect = () => {
+      setSocketConnected(true);
+      attemptRestore();
+    };
+    const onDisconnect = () => setSocketConnected(false);
+    const onGameState = (nextState: ClientGameState) => {
+      setGameState(nextState);
+      setIsQuickMatching(false);
+    };
+    const onQuickMatched = (session: { roomCode: string; sessionToken: string; slot: 0 | 1 }) => {
+      setIsQuickMatching(false);
+      saveStoredSession({
+        roomCode: session.roomCode,
+        sessionToken: session.sessionToken,
+        playerName: playerNameRef.current,
+      });
+      soundEngine.play('ready');
+      pushAlert('teal', `Đã ghép trận vào phòng #${session.roomCode}`);
+    };
+    const onShotFired = (outcome: ShotOutcomeSummary) => {
+      handleShotAudioAndAlerts(outcome, mySlotRef.current);
+    };
+    const onRadioMessage = (entry: BattleLogEntry) => {
+      soundEngine.play('radio_beep');
+      if (entry.actorSlot !== mySlotRef.current) {
+        pushAlert('sky', entry.message);
+      }
+    };
+    const onErrorNotice = (message: string) => {
+      soundEngine.play('error');
+      pushAlert('rose', message);
+    };
+
+    gameSocket.on('connect', onConnect);
+    gameSocket.on('disconnect', onDisconnect);
+    gameSocket.on('game_state', onGameState);
+    gameSocket.on('quick_matched', onQuickMatched);
+    gameSocket.on('shot_fired', onShotFired);
+    gameSocket.on('radio_message', onRadioMessage);
+    gameSocket.on('error_notice', onErrorNotice);
+
+    if (gameSocket.connected) attemptRestore();
+
+    return () => {
+      gameSocket.off('connect', onConnect);
+      gameSocket.off('disconnect', onDisconnect);
+      gameSocket.off('game_state', onGameState);
+      gameSocket.off('quick_matched', onQuickMatched);
+      gameSocket.off('shot_fired', onShotFired);
+      gameSocket.off('radio_message', onRadioMessage);
+      gameSocket.off('error_notice', onErrorNotice);
+    };
+  }, [handleShotAudioAndAlerts, pushAlert]);
+
+  // Auto-fallback to Standard shell when special weapon limit is reached or ammo hits 0
+  useEffect(() => {
+    if (!gameState || selectedWeapon === 'standard') return;
+    const count = gameState.myWeapons[selectedWeapon] ?? 0;
+    if (count <= 0 || gameState.specialWeaponUsedThisTurn) {
+      setSelectedWeapon('standard');
+    }
+  }, [gameState, selectedWeapon]);
+
+  const handleCreateRoom = useCallback(
+    (playerName: string, config: RoomConfig): Promise<{ ok: boolean; error?: string }> => {
+      playerNameRef.current = playerName;
+      return new Promise((resolve) => {
+        gameSocket.emit('create_room', { playerName, config }, (res) => {
+          if (res.ok) {
+            saveStoredSession({
+              roomCode: res.session.roomCode,
+              sessionToken: res.session.sessionToken,
+              playerName,
+            });
+            soundEngine.play('ready');
+            resolve({ ok: true });
+          } else {
+            soundEngine.play('error');
+            resolve({ ok: false, error: res.error });
+          }
+        });
+      });
+    },
+    []
+  );
+
+  const handleJoinRoom = useCallback(
+    (roomCode: string, playerName: string): Promise<{ ok: boolean; error?: string }> => {
+      playerNameRef.current = playerName;
+      return new Promise((resolve) => {
+        gameSocket.emit(
+          'join_room',
+          { roomCode: roomCode.trim().toUpperCase(), playerName },
+          (res) => {
+            if (res.ok) {
+              saveStoredSession({
+                roomCode: res.session.roomCode,
+                sessionToken: res.session.sessionToken,
+                playerName,
+              });
+              soundEngine.play('ready');
+              resolve({ ok: true });
+            } else {
+              soundEngine.play('error');
+              resolve({ ok: false, error: res.error });
+            }
+          }
+        );
+      });
+    },
+    []
+  );
+
+  const handleQuickMatch = useCallback(
+    (playerName: string, preferredMapSize: MapSizeId): Promise<{ ok: boolean; error?: string }> => {
+      playerNameRef.current = playerName;
+      return new Promise((resolve) => {
+        gameSocket.emit('quick_match', { playerName, preferredMapSize }, (res) => {
+          if (res.ok) {
+            if (res.status === 'matched' && res.session) {
+              saveStoredSession({
+                roomCode: res.session.roomCode,
+                sessionToken: res.session.sessionToken,
+                playerName,
+              });
+              setIsQuickMatching(false);
+            } else {
+              setIsQuickMatching(true);
+            }
+            resolve({ ok: true });
+          } else {
+            setIsQuickMatching(false);
+            resolve({ ok: false, error: res.error });
+          }
+        });
+      });
+    },
+    []
+  );
+
+  const handleCancelQuickMatch = useCallback(() => {
+    gameSocket.emit('cancel_quick_match');
+    setIsQuickMatching(false);
+    soundEngine.play('click');
+  }, []);
+
+  const handleUpdateConfig = useCallback((patch: Partial<RoomConfig>) => {
+    gameSocket.emit('update_room_config', patch);
+    soundEngine.play('click');
+  }, []);
+
+  const handleSubmitPlacement = useCallback(
+    (payload: FleetSubmissionPayload): Promise<{ ok: boolean; error?: string }> => {
+      return new Promise((resolve) => {
+        gameSocket.emit('submit_placement', payload, (res) => {
+          if (res.ok) {
+            soundEngine.play('ready');
+            resolve({ ok: true });
+          } else {
+            soundEngine.play('error');
+            resolve({ ok: false, error: res.error });
+          }
+        });
+      });
+    },
+    []
+  );
+
+  const handleUnready = useCallback(() => {
+    gameSocket.emit('unready_placement');
+    soundEngine.play('click');
+  }, []);
+
+  const handleFireShot = useCallback(
+    (payload: FireShotPayload) => {
+      if (isFiring) return;
+      setIsFiring(true);
+      gameSocket.emit('fire_shot', payload, (res) => {
+        setIsFiring(false);
+        if (!res.ok) {
+          soundEngine.play('error');
+          pushAlert('rose', res.error);
+        }
+      });
+    },
+    [isFiring, pushAlert]
+  );
+
+  const handleSendRadio = useCallback(
+    (payload: { messageId?: RadioQuickMessageId; customText?: string }) => {
+      gameSocket.emit('send_radio', payload);
+    },
+    []
+  );
+
+  const handleRequestRematch = useCallback(() => {
+    gameSocket.emit('request_rematch');
+    soundEngine.play('ready');
+  }, []);
+
+  const handleLeaveRoom = useCallback(() => {
+    gameSocket.emit('leave_room');
+    clearStoredSession();
+    setGameState(null);
+    setSelectedWeapon('standard');
+    setCommsOpen(false);
+    setSeenLogCount(0);
+    if (window.location.search.includes('room=')) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+    soundEngine.play('click');
+  }, []);
+
+  const handlePlacementSfx = useCallback(
+    (sfx: 'click' | 'place' | 'rotate' | 'error' | 'ready') => {
+      soundEngine.play(sfx as SoundEffectId);
+    },
+    []
+  );
+
+  return (
+    <div className="min-h-screen flex flex-col relative text-slate-100">
+      {!socketConnected && (
+        <div className="bg-amber-500/20 border-b border-amber-500/40 text-amber-200 text-xs py-1 px-4 text-center z-50">
+          Đang kết nối lại máy chủ...
+        </div>
+      )}
+
+      {/* Clean Floating Toast Notifications */}
+      {alerts.length > 0 && (
+        <div className="fixed top-14 right-4 z-50 flex flex-col gap-1.5 max-w-sm pointer-events-none">
+          {alerts.map((a) => {
+            const cls =
+              a.tone === 'teal'
+                ? 'bg-navy-900/95 border-teal-400 text-teal-100'
+                : a.tone === 'amber'
+                ? 'bg-navy-900/95 border-amber-400 text-amber-100'
+                : a.tone === 'sky'
+                ? 'bg-navy-900/95 border-sky-400 text-sky-100'
+                : 'bg-navy-900/95 border-rose-400 text-rose-100';
+            return (
+              <div
+                key={a.id}
+                className={`border-l-4 px-3.5 py-2 rounded-r-xl shadow-xl text-xs font-medium ${cls}`}
+              >
+                {a.text}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {!gameState && (
+        <CommandLobby
+          initialJoinCode={initialJoinCode}
+          isQuickMatching={isQuickMatching}
+          onCreateRoom={handleCreateRoom}
+          onJoinRoom={handleJoinRoom}
+          onQuickMatch={handleQuickMatch}
+          onCancelQuickMatch={handleCancelQuickMatch}
+        />
+      )}
+
+      {gameState && gameState.phase === 'lobby_waiting' && (
+        <WaitingRoomLobby
+          gameState={gameState}
+          onUpdateConfig={handleUpdateConfig}
+          onLeaveRoom={handleLeaveRoom}
+        />
+      )}
+
+      {gameState && gameState.phase === 'placement' && (
+        <PlacementView
+          gameState={gameState}
+          onSubmitPlacement={handleSubmitPlacement}
+          onUnready={handleUnready}
+          onLeaveRoom={handleLeaveRoom}
+          playSound={handlePlacementSfx}
+        />
+      )}
+
+      {gameState && (gameState.phase === 'battle' || gameState.phase === 'game_over') && (
+        <div className="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col">
+          <BattleTopHud
+            gameState={gameState}
+            unreadLogCount={unreadLogCount}
+            onOpenComms={() => setCommsOpen((v) => !v)}
+            onLeaveRoom={handleLeaveRoom}
+          />
+
+          <main className="flex-1 min-h-0 px-3 sm:px-6 py-2 relative flex items-center justify-center">
+            <BattleBoardsView
+              gameState={gameState}
+              selectedWeapon={selectedWeapon}
+              torpedoDirection={torpedoDirection}
+              onChangeTorpedoDirection={(dir) => {
+                soundEngine.play('rotate');
+                setTorpedoDirection(dir);
+              }}
+              onFireShot={handleFireShot}
+              isFiring={isFiring}
+            />
+
+            {/* Slide-Over Comms & Battle Log Drawer */}
+            {commsOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-30 bg-black/40 lg:bg-transparent"
+                  onClick={() => setCommsOpen(false)}
+                />
+                <aside className="fixed lg:absolute top-0 right-0 bottom-0 w-80 sm:w-96 z-40">
+                  <BattleCommsPanel
+                    gameState={gameState}
+                    onSendRadio={handleSendRadio}
+                    onClose={() => setCommsOpen(false)}
+                  />
+                </aside>
+              </>
+            )}
+          </main>
+
+          <WeaponsArsenalBar
+            gameState={gameState}
+            selectedWeapon={selectedWeapon}
+            onSelectWeapon={(w) => {
+              soundEngine.play('click');
+              setSelectedWeapon(w);
+            }}
+            torpedoDirection={torpedoDirection}
+            onChangeTorpedoDirection={(dir) => {
+              soundEngine.play('rotate');
+              setTorpedoDirection(dir);
+            }}
+          />
+
+          {gameState.phase === 'game_over' && (
+            <GameOverModal
+              gameState={gameState}
+              onRequestRematch={handleRequestRematch}
+              onLeaveRoom={handleLeaveRoom}
+            />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default App;

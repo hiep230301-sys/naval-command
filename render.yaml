@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: naval-command-online
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build -w client
+    startCommand: npm run start -w server
+    envVars:
+      - key: NODE_ENV
+        value: production
