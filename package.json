@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "description": "Naval Command — Real-time 2-Player & AI Tactical Naval Grid Strategy Game",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "workspaces": [
     "shared",
     "server",

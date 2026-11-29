@@ -70,10 +70,23 @@ export function createNavalCommandServer() {
   return { app, httpServer, io, roomManager };
 }
 
-const currentFile = path.resolve(fileURLToPath(import.meta.url)).toLowerCase();
-const executedFile = process.argv[1] ? path.resolve(process.argv[1]).toLowerCase() : '';
+const isDirectExecution = (() => {
+  if (!process.argv[1]) return false;
+  const normArg = process.argv[1].replace(/\\/g, '/').toLowerCase();
+  if (normArg.endsWith('/server/src/index.ts') || normArg.endsWith('src/index.ts')) {
+    return true;
+  }
+  try {
+    return (
+      fs.realpathSync(fileURLToPath(import.meta.url)).toLowerCase() ===
+      fs.realpathSync(process.argv[1]).toLowerCase()
+    );
+  } catch {
+    return false;
+  }
+})();
 
-if (currentFile === executedFile) {
+if (isDirectExecution) {
   const port = Number(process.env.PORT) || 3001;
   const { httpServer, roomManager } = createNavalCommandServer();
 
