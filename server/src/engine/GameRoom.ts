@@ -26,6 +26,7 @@ import {
   type GamePhase,
   type MapPreset,
   type MapSizeId,
+  type MatchScoreSummary,
   type OwnCellOverlayStatus,
   type OwnShipState,
   type PlayerSummary,
@@ -88,12 +89,12 @@ const AI_DIFFICULTY_LABELS: Record<AiDifficulty, string> = {
   hard: 'Đô Đốc Hạm Đội',
 };
 
-const AI_SHOT_DELAY_MS = 750;
+const AI_SHOT_DELAY_MS = 450;
 const MAX_BATTLE_LOG_ENTRIES = 120;
 
 const VALID_MAP_SIZES: ReadonlySet<MapSizeId> = new Set(['12x12', '16x16', '20x20']);
 const VALID_DIFFICULTIES: ReadonlySet<DifficultyMode> = new Set(['standard', 'encrypted', 'silent_sea']);
-const VALID_TIMERS: ReadonlySet<TurnTimerSeconds> = new Set([0, 15, 30]);
+const VALID_TIMERS: ReadonlySet<TurnTimerSeconds> = new Set([0, 15, 30, 60]);
 const VALID_AI_DIFFICULTIES: ReadonlySet<AiDifficulty> = new Set(['easy', 'medium', 'hard']);
 
 export function sanitizeRoomConfig(raw?: Partial<RoomConfig>, base: RoomConfig = DEFAULT_ROOM_CONFIG): RoomConfig {
@@ -121,10 +122,11 @@ export class GameRoom {
   public actionsRemaining = 2;
   public specialWeaponUsedThisTurn = false;
   public turnDeadlineMs: number | null = null;
+  public matchDeadlineMs: number | null = null;
   public lastShot: ShotOutcomeSummary | null = null;
   public battleLog: BattleLogEntry[] = [];
   public winnerSlot: 0 | 1 | null = null;
-  public winReason?: 'elimination' | 'forfeit';
+  public winReason?: 'elimination' | 'forfeit' | 'time_up' | 'draw';
   public lastActivityAt: number = Date.now();
 
   private readonly rng: () => number;
@@ -132,6 +134,7 @@ export class GameRoom {
   private readonly aiShotDelayMs: number;
   private seq = 0;
   private turnTimerHandle: ReturnType<typeof setTimeout> | null = null;
+  private matchTimerHandle: ReturnType<typeof setTimeout> | null = null;
   private aiTimerHandle: ReturnType<typeof setTimeout> | null = null;
   private pendingSymmetricAirdropForSlot: (0 | 1) | null = null;
   private disposed = false;
@@ -276,7 +279,7 @@ export class GameRoom {
     return entry;
   }
 
-  public clearTimers(): void {
+  public clearTurnTimers(): void {
     if (this.turnTimerHandle !== null) {
       clearTimeout(this.turnTimerHandle);
       this.turnTimerHandle = null;
@@ -286,6 +289,15 @@ export class GameRoom {
       this.aiTimerHandle = null;
     }
     this.turnDeadlineMs = null;
+  }
+
+  public clearTimers(): void {
+    this.clearTurnTimers();
+    if (this.matchTimerHandle !== null) {
+      clearTimeout(this.matchTimerHandle);
+      this.matchTimerHandle = null;
+    }
+    this.matchDeadlineMs = null;
   }
 
   public dispose(): void {
@@ -519,11 +531,23 @@ export class GameRoom {
       p.hiddenCrates = this.scatterHiddenCrates(p, preset);
     }
 
+    const matchMinutes = Math.round(preset.matchDurationSeconds / 60);
     this.appendLog(
       'info',
-      `Trận đấu bắt đầu! ${this.players[this.activeSlot]!.name} khai hoả lượt đầu (2 hành động). Lưu ý: Đá ngầm bên địch đang ẩn dưới mặt nước!`,
+      `Trận đấu bắt đầu (Giới hạn hiệp ${matchMinutes} phút • Tối đa ${this.config.turnTimerSeconds || 60}s/lượt)! ${this.players[this.activeSlot]!.name} khai hoả trước.`,
       this.activeSlot
     );
+
+    const matchMs = preset.matchDurationSeconds * 1000;
+    this.matchDeadlineMs = Date.now() + matchMs;
+    if (this.matchTimerHandle !== null) {
+      clearTimeout(this.matchTimerHandle);
+    }
+    this.matchTimerHandle = setTimeout(() => {
+      this.matchTimerHandle = null;
+      this.handleMatchTimeUp();
+    }, matchMs);
+    this.matchTimerHandle.unref?.();
 
     this.armTurnClockOrAi();
   }
@@ -1299,7 +1323,7 @@ export class GameRoom {
   }
 
   private armTurnClockOrAi(): void {
-    this.clearTimers();
+    this.clearTurnTimers();
     if (this.disposed || this.phase !== 'battle') return;
 
     const activePlayer = this.players[this.activeSlot];
@@ -1310,6 +1334,7 @@ export class GameRoom {
         this.aiTimerHandle = null;
         this.executeNextAiAction();
       }, this.aiShotDelayMs);
+      this.aiTimerHandle.unref?.();
       return;
     }
 
@@ -1320,7 +1345,67 @@ export class GameRoom {
         this.turnTimerHandle = null;
         this.handleTurnTimeout();
       }, durationMs);
+      this.turnTimerHandle.unref?.();
     }
+  }
+
+  public computeScoreSummary(): MatchScoreSummary {
+    const p0 = this.players[0];
+    const p1 = this.players[1];
+    const calcLostHp = (ships: OwnShipState[]) =>
+      ships.reduce(
+        (sum, s) => sum + s.cells.reduce((cs, c) => cs + Math.max(0, c.maxHp - c.hp), 0),
+        0
+      );
+    return {
+      slot0Damage: p1 ? calcLostHp(p1.ships) : 0,
+      slot1Damage: calcLostHp(p0.ships),
+      slot0Sunk: p1 ? p1.ships.filter((s) => s.sunk).length : 0,
+      slot1Sunk: p0.ships.filter((s) => s.sunk).length,
+    };
+  }
+
+  public handleMatchTimeUp(): void {
+    if (this.disposed || this.phase !== 'battle') return;
+    this.phase = 'game_over';
+    this.clearTimers();
+
+    const summary = this.computeScoreSummary();
+    const p0Name = this.players[0].name;
+    const p1Name = this.players[1]?.name ?? 'Đối phương';
+
+    if (
+      summary.slot0Damage > summary.slot1Damage ||
+      (summary.slot0Damage === summary.slot1Damage && summary.slot0Sunk > summary.slot1Sunk)
+    ) {
+      this.winnerSlot = 0;
+      this.winReason = 'time_up';
+      this.appendLog(
+        'info',
+        `Hết thời gian hiệp đấu! ${p0Name} chiến thắng theo điểm sát thương (${summary.slot0Damage} vs ${summary.slot1Damage} đốt tàu)!`,
+        0
+      );
+    } else if (
+      summary.slot1Damage > summary.slot0Damage ||
+      (summary.slot1Damage === summary.slot0Damage && summary.slot1Sunk > summary.slot0Sunk)
+    ) {
+      this.winnerSlot = 1;
+      this.winReason = 'time_up';
+      this.appendLog(
+        'info',
+        `Hết thời gian hiệp đấu! ${p1Name} chiến thắng theo điểm sát thương (${summary.slot1Damage} vs ${summary.slot0Damage} đốt tàu)!`,
+        1
+      );
+    } else {
+      this.winnerSlot = null;
+      this.winReason = 'draw';
+      this.appendLog(
+        'info',
+        `Hết thời gian hiệp đấu! Hai bên bất phân thắng bại (${summary.slot0Damage} - ${summary.slot1Damage})!`
+      );
+    }
+
+    this.callbacks.onStateChanged?.(this);
   }
 
   private executeNextAiAction(): void {
@@ -1465,6 +1550,8 @@ export class GameRoom {
       actionsRemaining: this.actionsRemaining,
       specialWeaponUsedThisTurn: this.specialWeaponUsedThisTurn,
       turnDeadlineMs: this.turnDeadlineMs,
+      matchDeadlineMs: this.matchDeadlineMs,
+      matchDurationSeconds: preset.matchDurationSeconds,
       myShips: me.ships.map((s) => ({
         ...s,
         anchor: { ...s.anchor },
@@ -1517,6 +1604,7 @@ export class GameRoom {
       battleLog: this.battleLog.map((entry) => ({ ...entry })),
       winnerSlot: this.winnerSlot,
       winReason: this.winReason,
+      scoreSummary: this.computeScoreSummary(),
       revealedEnemyShipsAtEnd:
         this.phase === 'game_over' && opponent
           ? opponent.ships.map((s) => ({

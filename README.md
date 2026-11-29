@@ -9,10 +9,11 @@
 
 ## Điểm Nhấn Gameplay
 
-* **3 Quy Mô Vùng Biển Cân Bằng**:
-  * `12×12` (*Nhanh*): 6 Tàu (22 ô) • 10 Đá ngầm • 3 Thuỷ lôi • 10 Pháo đặc biệt khởi đầu.
-  * `16×16` (*Chuẩn*): 9 Tàu (37 ô) • 18 Đá ngầm • 5 Thuỷ lôi • 17 Pháo đặc biệt khởi đầu.
-  * `20×20` (*Đại chiến*): 13 Tàu (53 ô) • 30 Đá ngầm • 8 Thuỷ lôi • 27 Pháo đặc biệt khởi đầu.
+* **3 Quy Mô Vùng Biển & Quỹ Giờ Cân Bằng**:
+  * `12×12` (*Hiệp 2 phút*): 6 Tàu (22 ô) • 10 Đá ngầm ẩn • 3 Thuỷ lôi • 10 Pháo đặc biệt khởi đầu.
+  * `16×16` (*Hiệp 4 phút*): 9 Tàu (37 ô) • 18 Đá ngầm ẩn • 5 Thuỷ lôi • 17 Pháo đặc biệt khởi đầu.
+  * `20×20` (*Hiệp 5 phút*): 13 Tàu (53 ô) • 30 Đá ngầm ẩn • 8 Thuỷ lôi • 27 Pháo đặc biệt khởi đầu.
+  * **Đồng hồ Lượt 60s**: Đứng im quá 60 giây không thao tác sẽ tự động bị bỏ qua lượt; hết giờ hiệp đấu phân thắng bại theo tổng số đốt tàu đã bắn nổ.
 * **8 Lớp Tàu Đa Hình Dạng & Nội Tại Chiến Thuật**:
   * Gồm các tàu chữ **L, T, Z, U, Khối `2×2`, Kép `2×3`, Tàu Ngầm `1×3`, Tuần Tiễu `1×2`** (xoay `90°`, lật đối xứng và cho phép đặt chạm sát nhau để đánh lạc hướng).
   * **Giáp Bọc Thép (2 HP)** trên Thiết giáp hạm `2×3`, **Liên Lạc Tiếp Tế** trên Trạm Radar `2×2`, và **Tàng Hình Thuỷ Âm** trên Tàu ngầm `1×3`.

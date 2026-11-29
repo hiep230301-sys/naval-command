@@ -187,6 +187,7 @@ export interface MapPreset {
   label: string;
   subtitle: string;
   boardSize: number;
+  matchDurationSeconds: number;
   islandCount: number;
   seaMineCount: number;
   hiddenCrateCount: number;
@@ -213,8 +214,9 @@ export const MAP_PRESETS: Record<MapSizeId, MapPreset> = {
   '12x12': {
     id: '12x12',
     label: 'Giao Tranh Nhanh (12×12)',
-    subtitle: '6 Tàu (22 ô) • 10 Đảo đá • 3 Thuỷ lôi',
+    subtitle: 'Hiệp 2 phút • 6 Tàu • 10 Đá ngầm ẩn • 3 Thuỷ lôi',
     boardSize: 12,
+    matchDurationSeconds: 120,
     islandCount: 10,
     seaMineCount: 3,
     hiddenCrateCount: 6,
@@ -240,8 +242,9 @@ export const MAP_PRESETS: Record<MapSizeId, MapPreset> = {
   '16x16': {
     id: '16x16',
     label: 'Chiến Thuật Chuẩn (16×16)',
-    subtitle: '9 Tàu (37 ô) • 18 Đảo đá • 5 Thuỷ lôi',
+    subtitle: 'Hiệp 4 phút • 9 Tàu • 18 Đá ngầm ẩn • 5 Thuỷ lôi',
     boardSize: 16,
+    matchDurationSeconds: 240,
     islandCount: 18,
     seaMineCount: 5,
     hiddenCrateCount: 10,
@@ -269,8 +272,9 @@ export const MAP_PRESETS: Record<MapSizeId, MapPreset> = {
   '20x20': {
     id: '20x20',
     label: 'Đại Hải Chiến (20×20)',
-    subtitle: '13 Tàu (53 ô) • 30 Đảo đá • 8 Thuỷ lôi',
+    subtitle: 'Hiệp 5 phút • 13 Tàu • 30 Đá ngầm ẩn • 8 Thuỷ lôi',
     boardSize: 20,
+    matchDurationSeconds: 300,
     islandCount: 30,
     seaMineCount: 8,
     hiddenCrateCount: 16,
@@ -300,7 +304,7 @@ export const MAP_PRESETS: Record<MapSizeId, MapPreset> = {
 export const DEFAULT_ROOM_CONFIG: RoomConfig = {
   mapSize: '16x16',
   difficulty: 'standard',
-  turnTimerSeconds: 30,
+  turnTimerSeconds: 60,
   vsAi: false,
   aiDifficulty: 'medium',
 };

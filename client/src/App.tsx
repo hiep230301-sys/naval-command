@@ -27,6 +27,10 @@ import { BattleTopHud } from './components/hud/BattleTopHud';
 import { WeaponsArsenalBar } from './components/hud/WeaponsArsenalBar';
 import { BattleCommsPanel } from './components/hud/BattleCommsPanel';
 import { GameOverModal } from './components/hud/GameOverModal';
+import {
+  NEWBIE_GUIDE_SEEN_KEY,
+  NewPlayerGuideModal,
+} from './components/hud/NewPlayerGuideModal';
 
 interface TacticalAlert {
   id: string;
@@ -44,6 +48,13 @@ export function App() {
   const [commsOpen, setCommsOpen] = useState<boolean>(false);
   const [seenLogCount, setSeenLogCount] = useState<number>(0);
   const [alerts, setAlerts] = useState<TacticalAlert[]>([]);
+  const [guideOpen, setGuideOpen] = useState<boolean>(() => {
+    try {
+      return !localStorage.getItem(NEWBIE_GUIDE_SEEN_KEY);
+    } catch {
+      return false;
+    }
+  });
 
   const playerNameRef = useRef<string>('Chỉ Huy');
   const mySlotRef = useRef<0 | 1 | undefined>(undefined);
@@ -435,6 +446,7 @@ export function App() {
           onJoinRoom={handleJoinRoom}
           onQuickMatch={handleQuickMatch}
           onCancelQuickMatch={handleCancelQuickMatch}
+          onOpenGuide={() => setGuideOpen(true)}
         />
       )}
 
@@ -443,6 +455,7 @@ export function App() {
           gameState={gameState}
           onUpdateConfig={handleUpdateConfig}
           onLeaveRoom={handleLeaveRoom}
+          onOpenGuide={() => setGuideOpen(true)}
         />
       )}
 
@@ -452,6 +465,7 @@ export function App() {
           onSubmitPlacement={handleSubmitPlacement}
           onUnready={handleUnready}
           onLeaveRoom={handleLeaveRoom}
+          onOpenGuide={() => setGuideOpen(true)}
           playSound={handlePlacementSfx}
         />
       )}
@@ -462,6 +476,7 @@ export function App() {
             gameState={gameState}
             unreadLogCount={unreadLogCount}
             onOpenComms={() => setCommsOpen((v) => !v)}
+            onOpenGuide={() => setGuideOpen(true)}
             onLeaveRoom={handleLeaveRoom}
           />
 
@@ -519,6 +534,8 @@ export function App() {
           )}
         </div>
       )}
+
+      <NewPlayerGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
     </div>
   );
 }

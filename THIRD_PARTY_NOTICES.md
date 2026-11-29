@@ -14,8 +14,12 @@ All four background music files bundled under `client/public/audio/` have been v
 | `client/public/audio/bgm-island-tiki.mp3` | *Enchanted Tiki 86* | **cynicmusic** | [CC0 1.0 Public Domain](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/enchanted-tiki-86 |
 | `client/public/audio/bgm-arcade-awake.mp3` | *Awake! (Megawall-10)* | **cynicmusic** | [CC0 1.0 Public Domain](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/awake-megawall-10 |
 | `client/public/audio/bgm-tactical-groove.mp3` | *Tower Defense Theme* | **DST** | [CC0 1.0 Public Domain](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/tower-defense-theme |
+| `client/public/audio/sfx-cannon-fire.ogg` | *Battle at sea (cannon_fire_1)* | **Thimras** | [CC0 1.0 Public Domain](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/battle-at-sea |
+| `client/public/audio/sfx-ship-hit.ogg` | *Battle at sea (cannon_hit_ship_short)* | **Thimras** | [CC0 1.0 Public Domain](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/battle-at-sea |
+| `client/public/audio/sfx-ship-sunk.ogg` | *Battle at sea (ship_destroyed_short)* | **Thimras** | [CC0 1.0 Public Domain](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/battle-at-sea |
+| `client/public/audio/sfx-heavy-blast.wav` | *Explosion* | **TinyWorlds** | [CC0 1.0 Public Domain](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/explosion-0 |
 
-*Note: All interactive arcade sound effects (cannon pops, rising combo hit chimes, bubbly water splashes, hidden-reef ricochets, crate fanfares, and alerts) are generated procedurally at runtime via the browser Web Audio API (`client/src/audio/soundEngine.ts`) using original code with zero external sample files.*
+*Note: Additional interactive UI pops, rising combo chimes, sonar pings, water bubbles, and crate fanfares are generated procedurally via the browser Web Audio API (`client/src/audio/soundEngine.ts`).*
 
 ---
 

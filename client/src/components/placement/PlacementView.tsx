@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Check,
   FlipHorizontal2,
+  HelpCircle,
   Link2,
   LogOut,
   RotateCw,
@@ -38,6 +39,7 @@ export interface PlacementViewProps {
   onSubmitPlacement: (payload: FleetSubmissionPayload) => Promise<{ ok: boolean; error?: string }>;
   onUnready: () => void;
   onLeaveRoom: () => void;
+  onOpenGuide?: () => void;
   playSound?: (sfx: 'click' | 'place' | 'rotate' | 'error' | 'ready') => void;
 }
 
@@ -55,6 +57,7 @@ export const PlacementView: React.FC<PlacementViewProps> = ({
   onSubmitPlacement,
   onUnready,
   onLeaveRoom,
+  onOpenGuide,
   playSound,
 }) => {
   const preset = MAP_PRESETS[gameState.config.mapSize];
@@ -393,6 +396,17 @@ export const PlacementView: React.FC<PlacementViewProps> = ({
             </span>
           </div>
 
+          {onOpenGuide && (
+            <button
+              type="button"
+              onClick={onOpenGuide}
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-navy-850 hover:bg-navy-800 border border-navy-700/80 text-xs font-medium text-sky-300"
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+              <span>Hướng dẫn</span>
+            </button>
+          )}
+
           <AudioControlPopover />
 
           <button
@@ -595,6 +609,23 @@ export const PlacementView: React.FC<PlacementViewProps> = ({
               <span>Xoá</span>
             </button>
           </div>
+
+          {/* Contextual Explanation for Sea Mines vs Ships so player immediately understands */}
+          {toolMode === 'mine' ? (
+            <div className="px-3 py-2.5 rounded-xl bg-amber-500/10 border border-amber-400/40 text-xs space-y-1 shrink-0">
+              <div className="font-bold text-amber-300 flex items-center gap-1.5">
+                <SeaMineIcon className="w-3.5 h-3.5 shrink-0" />
+                <span>Tác dụng Bẫy Thuỷ Lôi (Nên gài sát cạnh tàu của bạn!)</span>
+              </div>
+              <p className="text-amber-100/90 leading-snug text-[11px]">
+                Nếu địch bắn trúng Thuỷ lôi của bạn: <strong>(1) Cắt mất ngay lượt bắn của địch</strong> (dù đang bắn liên hoàn) và <strong>(2) Làm lộ ngẫu nhiên 1 ô chưa mở trên bàn cờ địch</strong> cho bạn!
+              </p>
+            </div>
+          ) : (
+            <div className="px-3 py-2 rounded-xl bg-navy-950/80 border border-navy-800 text-[11px] text-slate-300 shrink-0">
+              Mẹo: Được phép đặt các tàu <strong>chạm sát cạnh nhau</strong> để đánh lừa hình dạng. Đặt xong tàu hãy chuyển sang tab <strong>Gài thuỷ lôi</strong>!
+            </div>
+          )}
 
           {/* Scrollable Ship Roster */}
           <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1">

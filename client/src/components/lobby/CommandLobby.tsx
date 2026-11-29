@@ -1,37 +1,26 @@
 import React, { useEffect, useState } from 'react';
 import {
   Bot,
-  BookOpen,
-  Check,
-  Copy,
-  Link2,
+  Clock,
+  HelpCircle,
   Loader2,
   Swords,
   User,
   Users,
-  X,
 } from 'lucide-react';
 import {
   DEFAULT_ROOM_CONFIG,
   DIFFICULTY_LABELS,
   MAP_PRESETS,
   SHIP_DEFINITIONS,
-  WEAPON_DEFINITIONS,
-  WEAPON_ORDER,
   type AiDifficulty,
   type DifficultyMode,
   type MapSizeId,
   type RoomConfig,
-  type ShipClassId,
-  type TurnTimerSeconds,
 } from '@naval-command/shared';
 import { soundEngine } from '../../audio/soundEngine';
 import { AudioControlPopover } from '../hud/AudioControlPopover';
-import {
-  ArmorShieldIcon,
-  NavalCrestIcon,
-  WeaponVectorIcon,
-} from '../icons/TacticalIcons';
+import { NavalCrestIcon } from '../icons/TacticalIcons';
 
 export interface CommandLobbyProps {
   initialJoinCode?: string;
@@ -40,22 +29,12 @@ export interface CommandLobbyProps {
   onJoinRoom: (roomCode: string, playerName: string) => Promise<{ ok: boolean; error?: string }>;
   onQuickMatch: (playerName: string, preferredMapSize: MapSizeId) => Promise<{ ok: boolean; error?: string }>;
   onCancelQuickMatch: () => void;
+  onOpenGuide?: () => void;
 }
 
 type LobbyMode = 'vs_ai' | 'create_2p' | 'join';
 
 const CALLSIGN_KEY = 'naval_command_callsign';
-
-const ALL_SHIPS: ShipClassId[] = [
-  'dreadnought_2x3',
-  'carrier_t',
-  'catamaran_u',
-  'cruiser_l',
-  'destroyer_z',
-  'radar_2x2',
-  'submarine_1x3',
-  'patrol_1x2',
-];
 
 function loadCallsign(): string {
   try {
@@ -73,40 +52,6 @@ function loadCallsign(): string {
   return fallback;
 }
 
-function ShipMiniSilhouette({ classId }: { classId: ShipClassId }) {
-  const def = SHIP_DEFINITIONS[classId];
-  const rows = Math.max(...def.baseOffsets.map((o) => o.r)) + 1;
-  const cols = Math.max(...def.baseOffsets.map((o) => o.c)) + 1;
-  const map = new Map<string, boolean>();
-  def.baseOffsets.forEach((pt, idx) => {
-    map.set(`${pt.r},${pt.c}`, def.armoredBaseIndex === idx);
-  });
-
-  return (
-    <div
-      className="inline-grid gap-[3px]"
-      style={{ gridTemplateColumns: `repeat(${cols}, 12px)` }}
-    >
-      {Array.from({ length: rows }).map((_, r) =>
-        Array.from({ length: cols }).map((__, c) => {
-          const armored = map.get(`${r},${c}`);
-          if (armored === undefined) {
-            return <div key={`${r}-${c}`} className="w-3 h-3" />;
-          }
-          return (
-            <div
-              key={`${r}-${c}`}
-              className={`w-3 h-3 rounded-[2px] ${
-                armored ? 'bg-amber-400' : 'bg-sky-400'
-              }`}
-            />
-          );
-        })
-      )}
-    </div>
-  );
-}
-
 export const CommandLobby: React.FC<CommandLobbyProps> = ({
   initialJoinCode,
   isQuickMatching,
@@ -114,17 +59,16 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
   onJoinRoom,
   onQuickMatch,
   onCancelQuickMatch,
+  onOpenGuide,
 }) => {
   const [mode, setMode] = useState<LobbyMode>(() => (initialJoinCode ? 'join' : 'vs_ai'));
   const [callsign, setCallsign] = useState<string>(loadCallsign);
   const [mapSize, setMapSize] = useState<MapSizeId>(DEFAULT_ROOM_CONFIG.mapSize);
   const [difficulty, setDifficulty] = useState<DifficultyMode>(DEFAULT_ROOM_CONFIG.difficulty);
-  const [timer, setTimer] = useState<TurnTimerSeconds>(DEFAULT_ROOM_CONFIG.turnTimerSeconds);
   const [aiDifficulty, setAiDifficulty] = useState<AiDifficulty>('medium');
   const [roomCode, setRoomCode] = useState<string>(initialJoinCode ?? '');
   const [busy, setBusy] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [guideOpen, setGuideOpen] = useState<boolean>(false);
 
   useEffect(() => {
     if (initialJoinCode) {
@@ -143,6 +87,7 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
   };
 
   const preset = MAP_PRESETS[mapSize];
+  const matchMinutes = Math.round(preset.matchDurationSeconds / 60);
   const totalCells = preset.fleet.reduce(
     (sum, s) => sum + SHIP_DEFINITIONS[s.classId].baseOffsets.length,
     0
@@ -164,7 +109,7 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
         const res = await onCreateRoom(validName, {
           mapSize,
           difficulty,
-          turnTimerSeconds: 0,
+          turnTimerSeconds: 60,
           vsAi: true,
           aiDifficulty,
         });
@@ -173,7 +118,7 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
         const res = await onCreateRoom(validName, {
           mapSize,
           difficulty,
-          turnTimerSeconds: timer,
+          turnTimerSeconds: 60,
           vsAi: false,
           aiDifficulty: 'medium',
         });
@@ -234,17 +179,19 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
             />
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.play('click');
-              setGuideOpen(true);
-            }}
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-navy-850 hover:bg-navy-800 border border-navy-700/80 text-xs font-medium text-slate-200 transition-colors"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-sky-400" />
-            <span>Luật chơi</span>
-          </button>
+          {onOpenGuide && (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.play('click');
+                onOpenGuide();
+              }}
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-xs font-semibold text-sky-200 transition-colors"
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-sky-300" />
+              <span>Hướng dẫn người mới</span>
+            </button>
+          )}
 
           <AudioControlPopover />
         </div>
@@ -310,13 +257,20 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
           <form onSubmit={handleStart} className="space-y-4">
             {mode !== 'join' ? (
               <>
-                {/* Map Size */}
+                {/* Map Size + Match Duration */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-300">Kích thước vùng biển</label>
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-medium text-slate-300">Kích thước vùng biển & Thời lượng</label>
+                    <span className="inline-flex items-center gap-1 text-[11px] text-amber-300 font-medium">
+                      <Clock className="w-3 h-3" />
+                      Tối đa 60s / lượt
+                    </span>
+                  </div>
                   <div className="grid grid-cols-3 gap-2">
                     {(['12x12', '16x16', '20x20'] as MapSizeId[]).map((size) => {
                       const active = mapSize === size;
                       const p = MAP_PRESETS[size];
+                      const mins = Math.round(p.matchDurationSeconds / 60);
                       return (
                         <button
                           key={size}
@@ -331,7 +285,10 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
                               : 'bg-navy-950/70 border-navy-800 text-slate-300 hover:border-navy-700'
                           }`}
                         >
-                          <div className="font-mono text-sm font-bold">{size.replace('x', '×')}</div>
+                          <div className="flex items-center justify-between">
+                            <span className="font-mono text-sm font-bold">{size.replace('x', '×')}</span>
+                            <span className="text-[11px] font-semibold text-amber-300">{mins} phút</span>
+                          </div>
                           <div className="text-[11px] text-slate-400 mt-0.5">{p.fleet.length} tàu chiến</div>
                         </button>
                       );
@@ -341,9 +298,9 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
 
                 {/* Difficulty / Fog */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-medium text-slate-300">Chế độ trinh sát tàu chìm</label>
-                    <span className="text-[11px] text-slate-400">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-medium text-slate-300 shrink-0">Chế độ trinh sát</label>
+                    <span className="text-[11px] text-slate-400 truncate">
                       {DIFFICULTY_LABELS[difficulty].desc}
                     </span>
                   </div>
@@ -371,8 +328,8 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
                   </div>
                 </div>
 
-                {/* AI Level OR Turn Timer */}
-                {mode === 'vs_ai' ? (
+                {/* AI Level */}
+                {mode === 'vs_ai' && (
                   <div className="space-y-1.5">
                     <label className="text-xs font-medium text-slate-300">Trình độ chiến thuật của Máy</label>
                     <div className="grid grid-cols-3 gap-2">
@@ -401,45 +358,16 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
                       ))}
                     </div>
                   </div>
-                ) : (
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-300">Thời gian suy nghĩ mỗi lượt</label>
-                    <div className="grid grid-cols-3 gap-2">
-                      {(
-                        [
-                          { v: 15, label: '15 giây' },
-                          { v: 30, label: '30 giây' },
-                          { v: 0, label: 'Không giới hạn' },
-                        ] as Array<{ v: TurnTimerSeconds; label: string }>
-                      ).map((opt) => (
-                        <button
-                          key={opt.v}
-                          type="button"
-                          onClick={() => {
-                            soundEngine.play('click');
-                            setTimer(opt.v);
-                          }}
-                          className={`py-2 px-2.5 rounded-xl border text-xs font-medium transition-all ${
-                            timer === opt.v
-                              ? 'bg-sky-500/15 border-sky-400 text-white'
-                              : 'bg-navy-950/70 border-navy-800 text-slate-300 hover:border-navy-700'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
                 )}
 
                 {/* Compact Balance Strip */}
-                <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-navy-950/80 border border-navy-800/90 text-xs text-slate-300">
+                <div className="flex flex-wrap items-center justify-between gap-1.5 px-3.5 py-2.5 rounded-xl bg-navy-950/80 border border-navy-800/90 text-xs text-slate-300">
                   <span>
-                    <strong className="text-white">{preset.fleet.length}</strong> tàu ({totalCells} ô)
+                    Hiệp <strong className="text-amber-300">{matchMinutes}p</strong>
                   </span>
                   <span className="text-navy-700">•</span>
                   <span>
-                    <strong className="text-white">{preset.islandCount}</strong> đá ngầm
+                    <strong className="text-white">{preset.fleet.length}</strong> tàu ({totalCells} ô)
                   </span>
                   <span className="text-navy-700">•</span>
                   <span>
@@ -447,7 +375,7 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
                   </span>
                   <span className="text-navy-700">•</span>
                   <span>
-                    <strong className="text-sky-300">{totalSpecialAmmo}</strong> pháo đặc biệt
+                    <strong className="text-sky-300">{totalSpecialAmmo}</strong> đạn đặc biệt
                   </span>
                 </div>
               </>
@@ -479,7 +407,7 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
                     disabled={busy}
                     className="w-full h-10 rounded-xl bg-navy-800 hover:bg-navy-700 border border-navy-600 text-xs font-semibold text-slate-200 transition-colors"
                   >
-                    Ghép trận ngẫu nhiên ({mapSize.replace('x', '×')})
+                    Ghép trận ngẫu nhiên ({mapSize.replace('x', '×')} • {matchMinutes} phút)
                   </button>
                 ) : (
                   <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-sky-500/10 border border-sky-400/40 text-xs text-sky-200">
@@ -525,94 +453,8 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
 
       {/* Clean Legal Footer */}
       <footer className="max-w-5xl w-full mx-auto text-center text-[11px] text-slate-500">
-        Dự án mã nguồn mở MIT độc lập • Nhạc nền CC0 Public Domain • Không liên kết với bất kỳ nhãn hiệu thương mại nào
+        Dự án mã nguồn mở MIT độc lập • Âm thanh & Nhạc nền CC0 Public Domain • Không liên kết với bất kỳ nhãn hiệu thương mại nào
       </footer>
-
-      {/* Concise Tactical Guide Modal */}
-      {guideOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-navy-900 border border-navy-700 rounded-2xl max-w-3xl w-full max-h-[86vh] flex flex-col shadow-2xl">
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-navy-800">
-              <h2 className="text-sm sm:text-base font-bold text-white">Cẩm nang Luật chơi & Khí tài</h2>
-              <button
-                type="button"
-                onClick={() => setGuideOpen(false)}
-                className="p-1.5 rounded-lg hover:bg-navy-800 text-slate-400 hover:text-white"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-5 overflow-y-auto space-y-5 text-xs text-slate-300">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="p-3 rounded-xl bg-navy-950 border border-navy-800 space-y-1">
-                  <div className="font-semibold text-white">2 Phát / Lượt & Liên hoàn</div>
-                  <p className="text-slate-400 leading-relaxed">
-                    Mỗi lượt có 2 hành động bắn. Bắn trúng đốt tàu mới hoặc làm nứt giáp sẽ giữ nguyên hành động để bắn tiếp. Đạn đặc biệt dùng tối đa 1 quả/lượt.
-                  </p>
-                </div>
-                <div className="p-3 rounded-xl bg-navy-950 border border-navy-800 space-y-1">
-                  <div className="font-semibold text-white">Tiếp tế đạn trên biển</div>
-                  <p className="text-slate-400 leading-relaxed">
-                    Đầu trận có các hòm đạn ẩn ở ô nước trống. Cứ vài lượt có thêm kiện hàng thả dù hiện rõ trên bản đồ để bạn bắn thu thập vũ khí hạng nặng.
-                  </p>
-                </div>
-                <div className="p-3 rounded-xl bg-navy-950 border border-navy-800 space-y-1">
-                  <div className="font-semibold text-white">Đá ngầm ẩn & Thuỷ lôi bẫy</div>
-                  <p className="text-slate-400 leading-relaxed">
-                    Đá ngầm bên biển địch chìm ẩn dưới nước — chỉ lộ diện khi đạn hoặc Ngư lôi đâm trúng! Nếu trúng Thuỷ lôi địch, bạn mất lượt ngay và lộ 1 ô sân nhà.
-                  </p>
-                </div>
-              </div>
-
-              <div>
-                <h3 className="font-semibold text-white mb-2.5">8 Lớp tàu đa hình dạng (cho phép đặt chạm sát nhau)</h3>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  {ALL_SHIPS.map((id) => {
-                    const s = SHIP_DEFINITIONS[id];
-                    return (
-                      <div key={id} className="p-2.5 rounded-xl bg-navy-950 border border-navy-800 flex flex-col justify-between gap-2">
-                        <div>
-                          <div className="font-semibold text-slate-100 text-[11px]">{s.name}</div>
-                          {s.perkName && (
-                            <div className="inline-flex items-center gap-1 text-[10px] text-amber-300 mt-0.5">
-                              <ArmorShieldIcon className="w-3 h-3" />
-                              {s.perkName}
-                            </div>
-                          )}
-                        </div>
-                        <ShipMiniSilhouette classId={id} />
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <h3 className="font-semibold text-white mb-2.5">6 Loại hoả lực (Phím tắt 1 – 6)</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {WEAPON_ORDER.map((wId, idx) => {
-                    const w = WEAPON_DEFINITIONS[wId];
-                    return (
-                      <div key={wId} className="p-2.5 rounded-xl bg-navy-950 border border-navy-800 flex items-start gap-2.5">
-                        <div className="w-8 h-8 rounded-lg bg-navy-850 border border-navy-700 flex items-center justify-center text-sky-300 shrink-0">
-                          <WeaponVectorIcon weaponId={wId} className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <div className="font-semibold text-slate-100">
-                            [{idx + 1}] {w.shortName}
-                          </div>
-                          <div className="text-[11px] text-slate-400 leading-snug mt-0.5">{w.description}</div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

@@ -1,7 +1,7 @@
 export type MapSizeId = '12x12' | '16x16' | '20x20';
 export type DifficultyMode = 'standard' | 'encrypted' | 'silent_sea';
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
-export type TurnTimerSeconds = 0 | 15 | 30;
+export type TurnTimerSeconds = 0 | 15 | 30 | 60;
 export type Rotation = 0 | 90 | 180 | 270;
 
 export interface Coord {
@@ -192,6 +192,13 @@ export type RadioQuickMessageId =
   | 'full_salvo'
   | 'gg_wp';
 
+export interface MatchScoreSummary {
+  slot0Damage: number;
+  slot1Damage: number;
+  slot0Sunk: number;
+  slot1Sunk: number;
+}
+
 export interface ClientGameState {
   roomCode: string;
   phase: GamePhase;
@@ -205,12 +212,14 @@ export interface ClientGameState {
   actionsRemaining: number;
   specialWeaponUsedThisTurn: boolean;
   turnDeadlineMs: number | null;
+  matchDeadlineMs: number | null;
+  matchDurationSeconds: number;
   myShips: OwnShipState[];
   myMines: Array<{ coord: Coord; triggered: boolean }>;
   myBoardHits: OwnCellOverlayStatus[][];
   myWeapons: WeaponInventory;
   myRadarAlive: boolean;
-  targetGrid: TargetCellStatus[][];
+  targetGrid: TargetCellStatus[][] ;
   activeAirdropsOnTarget: VisibleAirdropCrate[];
   activeAirdropsOnMyBoard: VisibleAirdropCrate[];
   mySonarScans: SonarScanMarker[];
@@ -219,7 +228,8 @@ export interface ClientGameState {
   lastShot: ShotOutcomeSummary | null;
   battleLog: BattleLogEntry[];
   winnerSlot: 0 | 1 | null;
-  winReason?: 'elimination' | 'forfeit';
+  winReason?: 'elimination' | 'forfeit' | 'time_up' | 'draw';
+  scoreSummary?: MatchScoreSummary;
   revealedEnemyShipsAtEnd?: OwnShipState[];
 }
 

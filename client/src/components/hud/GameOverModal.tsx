@@ -17,19 +17,37 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   const [minimized, setMinimized] = useState(false);
   const playedRef = useRef(false);
 
-  const won = gameState.winnerSlot === gameState.mySlot;
+  const isDraw = gameState.winnerSlot === null || gameState.winReason === 'draw';
+  const won = !isDraw && gameState.winnerSlot === gameState.mySlot;
   const myPlayer = gameState.players[gameState.mySlot];
   const enemy = gameState.players[gameState.mySlot === 0 ? 1 : 0];
+
+  const myDamage =
+    gameState.mySlot === 0
+      ? gameState.scoreSummary?.slot0Damage ?? 0
+      : gameState.scoreSummary?.slot1Damage ?? 0;
+  const enemyDamage =
+    gameState.mySlot === 0
+      ? gameState.scoreSummary?.slot1Damage ?? 0
+      : gameState.scoreSummary?.slot0Damage ?? 0;
+  const mySunk =
+    gameState.mySlot === 0
+      ? gameState.scoreSummary?.slot0Sunk ?? 0
+      : gameState.scoreSummary?.slot1Sunk ?? 0;
+  const enemySunk =
+    gameState.mySlot === 0
+      ? gameState.scoreSummary?.slot1Sunk ?? 0
+      : gameState.scoreSummary?.slot0Sunk ?? 0;
 
   useEffect(() => {
     if (playedRef.current) return;
     playedRef.current = true;
-    soundEngine.play(won ? 'victory' : 'defeat');
-  }, [won]);
+    soundEngine.play(won || isDraw ? 'victory' : 'defeat');
+  }, [won, isDraw]);
 
   if (minimized) {
     return (
-      <div className="fixed bottom-20 right-5 z-40">
+      <div className="fixed bottom-24 right-5 z-40">
         <button
           type="button"
           onClick={() => setMinimized(false)}
@@ -42,12 +60,31 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
     );
   }
 
+  let subtitle = '';
+  if (gameState.winReason === 'forfeit') {
+    subtitle = won
+      ? 'Đối phương đã rời trận đấu.'
+      : 'Bạn đã mất kết nối quá thời gian quy định.';
+  } else if (gameState.winReason === 'time_up') {
+    subtitle = won
+      ? 'Hết giờ hiệp đấu — Bạn giành chiến thắng nhờ gây nhiều sát thương hơn!'
+      : 'Hết giờ hiệp đấu — Đối phương dẫn trước điểm sát thương!';
+  } else if (isDraw) {
+    subtitle = 'Hết giờ hiệp đấu — Hai bên cân tài cân sức bất phân thắng bại!';
+  } else {
+    subtitle = won
+      ? `Bạn đã tiêu diệt toàn bộ hạm đội của ${enemy?.name ?? 'đối phương'} sau ${gameState.turnNumber} lượt!`
+      : `${enemy?.name ?? 'Đối phương'} đã đánh chìm toàn bộ hạm đội của bạn sau ${gameState.turnNumber} lượt.`;
+  }
+
   return (
     <div className="fixed inset-0 z-40 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-navy-900 border border-navy-700 rounded-2xl max-w-md w-full p-6 shadow-2xl text-center space-y-5">
+      <div className="bg-navy-900 border border-navy-700 rounded-2xl max-w-md w-full p-6 shadow-2xl text-center space-y-4">
         <div
           className={`w-12 h-12 rounded-2xl mx-auto flex items-center justify-center border ${
-            won
+            isDraw
+              ? 'bg-amber-500/15 border-amber-400/40 text-amber-300'
+              : won
               ? 'bg-teal-500/15 border-teal-400/40 text-teal-300'
               : 'bg-rose-500/15 border-rose-400/40 text-rose-300'
           }`}
@@ -57,17 +94,23 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
         <div className="space-y-1">
           <h2 className="text-xl font-bold text-white">
-            {won ? 'Chiến thắng!' : 'Hạm đội thất thủ'}
+            {isDraw ? 'Hoà kịch tính!' : won ? 'Chiến thắng!' : 'Hạm đội thất thủ'}
           </h2>
-          <p className="text-xs text-slate-400">
-            {gameState.winReason === 'forfeit'
-              ? won
-                ? 'Đối phương đã rời trận đấu.'
-                : 'Bạn đã mất kết nối quá thời gian quy định.'
-              : won
-              ? `Bạn đã tiêu diệt toàn bộ hạm đội của ${enemy?.name ?? 'đối phương'} sau ${gameState.turnNumber} lượt.`
-              : `${enemy?.name ?? 'Đối phương'} đã áp đảo vùng biển sau ${gameState.turnNumber} lượt.`}
-          </p>
+          <p className="text-xs text-slate-300 leading-relaxed">{subtitle}</p>
+        </div>
+
+        {/* Score Breakdown Table */}
+        <div className="grid grid-cols-2 gap-2.5 p-3 rounded-xl bg-navy-950 border border-navy-800 text-xs">
+          <div className="space-y-1">
+            <div className="text-slate-400 truncate">{myPlayer?.name ?? 'Bạn'}</div>
+            <div className="text-base font-bold text-teal-300">{myDamage} đốt nổ</div>
+            <div className="text-[11px] text-slate-400">Hạ chìm: {mySunk} tàu</div>
+          </div>
+          <div className="space-y-1 border-l border-navy-800">
+            <div className="text-slate-400 truncate">{enemy?.name ?? 'Đối phương'}</div>
+            <div className="text-base font-bold text-rose-300">{enemyDamage} đốt nổ</div>
+            <div className="text-[11px] text-slate-400">Hạ chìm: {enemySunk} tàu</div>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 pt-1">

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Copy, Link2, Loader2, LogOut } from 'lucide-react';
+import { Check, Copy, HelpCircle, Link2, Loader2, LogOut } from 'lucide-react';
 import {
   DIFFICULTY_LABELS,
   MAP_PRESETS,
@@ -7,7 +7,6 @@ import {
   type DifficultyMode,
   type MapSizeId,
   type RoomConfig,
-  type TurnTimerSeconds,
 } from '@naval-command/shared';
 import { AudioControlPopover } from '../hud/AudioControlPopover';
 import { NavalCrestIcon } from '../icons/TacticalIcons';
@@ -16,12 +15,14 @@ export interface WaitingRoomLobbyProps {
   gameState: ClientGameState;
   onUpdateConfig: (patch: Partial<RoomConfig>) => void;
   onLeaveRoom: () => void;
+  onOpenGuide?: () => void;
 }
 
 export const WaitingRoomLobby: React.FC<WaitingRoomLobbyProps> = ({
   gameState,
   onUpdateConfig,
   onLeaveRoom,
+  onOpenGuide,
 }) => {
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
   const isHost = gameState.mySlot === 0;
@@ -48,6 +49,16 @@ export const WaitingRoomLobby: React.FC<WaitingRoomLobbyProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
+          {onOpenGuide && (
+            <button
+              type="button"
+              onClick={onOpenGuide}
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-navy-850 hover:bg-navy-800 border border-navy-700/80 text-xs font-medium text-sky-300"
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+              <span>Hướng dẫn</span>
+            </button>
+          )}
           <AudioControlPopover />
           <button
             type="button"
@@ -94,6 +105,10 @@ export const WaitingRoomLobby: React.FC<WaitingRoomLobbyProps> = ({
             </button>
           </div>
 
+          <div className="text-xs text-amber-300/90 font-medium">
+            Thời gian hiệp: {Math.round(MAP_PRESETS[gameState.config.mapSize].matchDurationSeconds / 60)} phút • Tối đa 60 giây / lượt
+          </div>
+
           {isHost && (
             <div className="pt-4 border-t border-navy-800 space-y-3 text-left">
               <div className="text-xs font-medium text-slate-400">Tuỳ chỉnh nhanh trước trận</div>
@@ -103,14 +118,14 @@ export const WaitingRoomLobby: React.FC<WaitingRoomLobbyProps> = ({
                   <button
                     key={m}
                     type="button"
-                    onClick={() => onUpdateConfig({ mapSize: m })}
+                    onClick={() => onUpdateConfig({ mapSize: m, turnTimerSeconds: 60 })}
                     className={`py-1.5 px-2 rounded-lg border text-xs font-medium ${
                       gameState.config.mapSize === m
                         ? 'bg-sky-500/15 border-sky-400 text-white'
                         : 'bg-navy-950 border-navy-800 text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    Map {m.replace('x', '×')} ({MAP_PRESETS[m].fleet.length} tàu)
+                    {m.replace('x', '×')} ({Math.round(MAP_PRESETS[m].matchDurationSeconds / 60)}p)
                   </button>
                 ))}
               </div>
@@ -128,23 +143,6 @@ export const WaitingRoomLobby: React.FC<WaitingRoomLobbyProps> = ({
                     }`}
                   >
                     {DIFFICULTY_LABELS[d].name}
-                  </button>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-3 gap-1.5">
-                {([15, 30, 0] as TurnTimerSeconds[]).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => onUpdateConfig({ turnTimerSeconds: t })}
-                    className={`py-1.5 px-2 rounded-lg border text-xs font-medium ${
-                      gameState.config.turnTimerSeconds === t
-                        ? 'bg-sky-500/15 border-sky-400 text-white'
-                        : 'bg-navy-950 border-navy-800 text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    {t === 0 ? 'Không giới hạn' : `${t}s / lượt`}
                   </button>
                 ))}
               </div>

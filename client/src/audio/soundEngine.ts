@@ -38,6 +38,15 @@ const TRACK_FILES: Record<ConcreteTrackId, string> = {
   groove: '/audio/bgm-tactical-groove.mp3',
 };
 
+type SampleKey = 'cannon_fire' | 'ship_hit' | 'ship_sunk' | 'heavy_blast';
+
+const SAMPLE_FILES: Record<SampleKey, string> = {
+  cannon_fire: '/audio/sfx-cannon-fire.ogg',
+  ship_hit: '/audio/sfx-ship-hit.ogg',
+  ship_sunk: '/audio/sfx-ship-sunk.ogg',
+  heavy_blast: '/audio/sfx-heavy-blast.wav',
+};
+
 const MUTE_STORAGE_KEY = 'naval_command_sound_muted';
 const SFX_VOL_STORAGE_KEY = 'naval_command_sfx_vol';
 const BGM_VOL_STORAGE_KEY = 'naval_command_bgm_vol';
@@ -52,6 +61,10 @@ class NavalSoundEngine {
   private currentScene: BgmScene = 'lobby';
   private bgmChoice: BgmChoiceId = 'auto';
   private bgmElements: Partial<Record<ConcreteTrackId, HTMLAudioElement>> = {};
+  private sampleBuffers: Partial<Record<SampleKey, AudioBuffer>> = {};
+  private samplesLoading = false;
+  private bgmDucked = false;
+  private duckTimer: number | null = null;
   private unlockBound = false;
   private userUnlocked = false;
   private listeners = new Set<() => void>();
@@ -127,6 +140,7 @@ class NavalSoundEngine {
       if (ctx && ctx.state === 'suspended') {
         ctx.resume().catch(() => {});
       }
+      this.preloadSamples();
       this.syncBgmPlayback();
       if (ctx && ctx.state === 'running') {
         window.removeEventListener('pointerdown', unlock);
@@ -200,12 +214,87 @@ class NavalSoundEngine {
       if (!isTarget || this.muted || this.bgmVolume <= 0.001) {
         el.pause();
       } else {
-        el.volume = Math.max(0, Math.min(1, this.bgmVolume));
+        const duckFactor = this.bgmDucked ? 0.22 : 1.0;
+        el.volume = Math.max(0, Math.min(1, this.bgmVolume * duckFactor));
         if (el.paused && this.userUnlocked) {
           el.play().catch(() => {});
         }
       }
     }
+  }
+
+  private duckBgm(durationMs = 680): void {
+    if (typeof window === 'undefined') return;
+    this.bgmDucked = true;
+    this.syncBgmPlayback();
+    if (this.duckTimer !== null) {
+      window.clearTimeout(this.duckTimer);
+    }
+    this.duckTimer = window.setTimeout(() => {
+      this.bgmDucked = false;
+      this.duckTimer = null;
+      this.syncBgmPlayback();
+    }, durationMs);
+  }
+
+  private preloadSamples(): void {
+    if (typeof window === 'undefined' || this.samplesLoading) return;
+    const ctx = this.getContext();
+    if (!ctx) return;
+    this.samplesLoading = true;
+
+    (Object.keys(SAMPLE_FILES) as SampleKey[]).forEach(async (key) => {
+      try {
+        const res = await fetch(SAMPLE_FILES[key]);
+        if (!res.ok) return;
+        const arr = await res.arrayBuffer();
+        const decoded = await ctx.decodeAudioData(arr.slice(0));
+        this.sampleBuffers[key] = decoded;
+      } catch {
+        // Fallback synth still plays if sample decode fails
+      }
+    });
+  }
+
+  private playSample(
+    ctx: AudioContext,
+    key: SampleKey,
+    gainMultiplier = 1.0,
+    playbackRate = 1.0,
+    delaySec = 0
+  ): boolean {
+    const buf = this.sampleBuffers[key];
+    if (!buf) {
+      this.preloadSamples();
+      if (typeof Audio !== 'undefined') {
+        try {
+          const el = new Audio(SAMPLE_FILES[key]);
+          el.volume = Math.max(0, Math.min(1, this.sfxVolume * Math.min(1, gainMultiplier)));
+          el.playbackRate = playbackRate;
+          if (delaySec > 0) {
+            setTimeout(() => el.play().catch(() => {}), delaySec * 1000);
+          } else {
+            el.play().catch(() => {});
+          }
+          return true;
+        } catch {
+          return false;
+        }
+      }
+      return false;
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = playbackRate;
+
+    const gainNode = ctx.createGain();
+    gainNode.gain.value = Math.max(0.01, this.sfxVolume * gainMultiplier);
+
+    src.connect(gainNode);
+    gainNode.connect(ctx.destination);
+    src.start(ctx.currentTime + delaySec);
+    return true;
   }
 
   public setBgmTrack(scene: BgmScene): void {
@@ -517,33 +606,17 @@ class NavalSoundEngine {
     });
   }
 
-  // Arcade cannon *POP-THOOMP* + playful whistle arc!
+  // Real CC0 Naval Cannon + crisp whistle arc!
   private synthCannonFire(ctx: AudioContext, now: number): void {
+    this.playSample(ctx, 'cannon_fire', 0.85, 1.02);
     this.playTone(ctx, {
       type: 'sine',
-      startFreq: 240,
+      startFreq: 220,
       endFreq: 55,
       startTime: now,
-      duration: 0.18,
-      gain: 0.32,
+      duration: 0.16,
+      gain: 0.24,
       attack: 0.003,
-    });
-    this.playNoise(ctx, {
-      filterType: 'lowpass',
-      startCutoff: 1400,
-      endCutoff: 240,
-      startTime: now,
-      duration: 0.14,
-      gain: 0.2,
-    });
-    // Cute shell whistle arc
-    this.playTone(ctx, {
-      type: 'sine',
-      startFreq: 920,
-      endFreq: 480,
-      startTime: now + 0.03,
-      duration: 0.11,
-      gain: 0.1,
     });
   }
 
@@ -571,54 +644,50 @@ class NavalSoundEngine {
     });
   }
 
-  // Juicy Arcade Hit + Rising Musical Combo Chime!
+  // Real Heavy Naval Explosion + BGM Ducking + Rising Musical Combo Chime!
   private synthHitExplosion(ctx: AudioContext, now: number, comboCount = 1): void {
-    // Crisp bass boom
+    this.duckBgm(650);
+    // Real CC0 ship explosion impact + heavy blast punch!
+    this.playSample(ctx, 'ship_hit', 1.25, 0.98 + Math.min(0.18, (comboCount - 1) * 0.04));
+    this.playSample(ctx, 'heavy_blast', 1.15, 1.0);
+
+    // Sub-bass thump for visceral chest punch
     this.playTone(ctx, {
       type: 'triangle',
-      startFreq: 190,
-      endFreq: 42,
+      startFreq: 165,
+      endFreq: 36,
       startTime: now,
-      duration: 0.28,
-      gain: 0.34,
-      attack: 0.003,
-    });
-    this.playNoise(ctx, {
-      filterType: 'lowpass',
-      startCutoff: 2200,
-      endCutoff: 220,
-      startTime: now,
-      duration: 0.25,
-      gain: 0.24,
+      duration: 0.34,
+      gain: 0.42,
+      attack: 0.002,
     });
 
-    // Musical pitch escalation per consecutive hit in the streak (semitone / scale climb!)
+    // Musical pitch escalation per consecutive hit in the streak!
     const scaleMultipliers = [1, 1.122, 1.26, 1.498, 1.682, 2.0];
     const mult = scaleMultipliers[Math.min(scaleMultipliers.length - 1, Math.max(0, comboCount - 1))];
 
     this.playTone(ctx, {
       type: 'triangle',
       startFreq: 587.33 * mult,
-      startTime: now + 0.04,
-      duration: 0.11,
-      gain: 0.22,
+      startTime: now + 0.08,
+      duration: 0.12,
+      gain: 0.24,
     });
     this.playTone(ctx, {
       type: 'triangle',
       startFreq: 880 * mult,
-      startTime: now + 0.11,
-      duration: 0.2,
-      gain: 0.24,
+      startTime: now + 0.15,
+      duration: 0.22,
+      gain: 0.26,
     });
 
     if (comboCount >= 3) {
-      // Bonus sparkle note on 3x+ streak!
       this.playTone(ctx, {
         type: 'sine',
         startFreq: 1174.66 * mult,
-        startTime: now + 0.18,
-        duration: 0.22,
-        gain: 0.2,
+        startTime: now + 0.22,
+        duration: 0.24,
+        gain: 0.22,
       });
     }
   }
@@ -696,23 +765,27 @@ class NavalSoundEngine {
     });
   }
 
-  // Celebratory 5-note Arcade Fanfare + Deep Boom on sinking an enemy ship!
+  // Catastrophic Real Ship-Destruction Blast + Secondary Boom + Arcade Fanfare!
   private synthShipSunk(ctx: AudioContext, now: number): void {
+    this.duckBgm(1100);
+    this.playSample(ctx, 'heavy_blast', 1.35, 0.88);
+    this.playSample(ctx, 'ship_sunk', 1.35, 1.0, 0.06);
+
     this.playTone(ctx, {
       type: 'triangle',
-      startFreq: 160,
-      endFreq: 38,
+      startFreq: 150,
+      endFreq: 32,
       startTime: now,
-      duration: 0.4,
-      gain: 0.34,
+      duration: 0.55,
+      gain: 0.45,
     });
     const fanfare = [
-      { f: 523.25, t: 0.06, d: 0.09 },
-      { f: 659.25, t: 0.14, d: 0.09 },
-      { f: 783.99, t: 0.22, d: 0.09 },
-      { f: 1046.5, t: 0.31, d: 0.13 },
-      { f: 783.99, t: 0.43, d: 0.08 },
-      { f: 1046.5, t: 0.51, d: 0.32 },
+      { f: 523.25, t: 0.18, d: 0.09 },
+      { f: 659.25, t: 0.26, d: 0.09 },
+      { f: 783.99, t: 0.34, d: 0.09 },
+      { f: 1046.5, t: 0.43, d: 0.13 },
+      { f: 783.99, t: 0.55, d: 0.08 },
+      { f: 1046.5, t: 0.63, d: 0.34 },
     ];
     for (const n of fanfare) {
       this.playTone(ctx, {
@@ -720,44 +793,39 @@ class NavalSoundEngine {
         startFreq: n.f,
         startTime: now + n.t,
         duration: n.d,
-        gain: 0.24,
+        gain: 0.26,
       });
     }
   }
 
-  // Comical "WEE-OO WEE-OO KABOOM!" Sea Mine trap!
+  // Comical "WEE-OO WEE-OO" + Massive Underwater Mine Explosion!
   private synthMineBlast(ctx: AudioContext, now: number): void {
+    this.duckBgm(1000);
     this.playTone(ctx, {
       type: 'sawtooth',
       startFreq: 880,
       endFreq: 440,
       startTime: now,
-      duration: 0.12,
-      gain: 0.18,
+      duration: 0.11,
+      gain: 0.2,
     });
     this.playTone(ctx, {
       type: 'sawtooth',
       startFreq: 880,
       endFreq: 320,
-      startTime: now + 0.12,
-      duration: 0.14,
-      gain: 0.18,
+      startTime: now + 0.11,
+      duration: 0.13,
+      gain: 0.2,
     });
+    this.playSample(ctx, 'heavy_blast', 1.4, 0.75, 0.2);
+    this.playSample(ctx, 'ship_hit', 1.2, 0.85, 0.22);
     this.playTone(ctx, {
       type: 'triangle',
       startFreq: 180,
-      endFreq: 35,
-      startTime: now + 0.22,
-      duration: 0.45,
-      gain: 0.36,
-    });
-    this.playNoise(ctx, {
-      filterType: 'lowpass',
-      startCutoff: 1800,
-      endCutoff: 160,
-      startTime: now + 0.22,
-      duration: 0.42,
-      gain: 0.28,
+      endFreq: 32,
+      startTime: now + 0.2,
+      duration: 0.5,
+      gain: 0.44,
     });
   }
 

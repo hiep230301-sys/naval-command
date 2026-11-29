@@ -259,4 +259,28 @@ describe('GameRoom & TacticalAiBot Authoritative Engine', () => {
     }
     expect(room.getClientStateForSlot(0).targetGrid[enemyReef.r][enemyReef.c]).toBe('island');
   });
+
+  it('enforces match duration presets (2/4/5 min) and resolves time_up winner by ship damage score', () => {
+    expect(MAP_PRESETS['12x12'].matchDurationSeconds).toBe(120);
+    expect(MAP_PRESETS['16x16'].matchDurationSeconds).toBe(240);
+    expect(MAP_PRESETS['20x20'].matchDurationSeconds).toBe(300);
+
+    const room = setupTwoPlayerBattle({ mapSize: '12x12', turnTimerSeconds: 60 }, 512);
+    expect(room.matchDeadlineMs).not.toBeNull();
+    expect(room.turnDeadlineMs).not.toBeNull();
+
+    // Player 0 hits 1 enemy ship cell, then match clock expires
+    const enemyShipCell = room.players[1]!.ships[0].cells[0].coord;
+    const hitRes = room.fireShot(0, { weaponId: 'standard', target: enemyShipCell });
+    expect(hitRes.ok).toBe(true);
+
+    room.handleMatchTimeUp();
+    expect(room.phase).toBe('game_over');
+    expect(room.winnerSlot).toBe(0);
+    expect(room.winReason).toBe('time_up');
+    const state = room.getClientStateForSlot(0);
+    expect(state.scoreSummary?.slot0Damage).toBe(1);
+    expect(state.scoreSummary?.slot1Damage).toBe(0);
+    room.dispose();
+  });
 });

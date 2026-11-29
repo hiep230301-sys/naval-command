@@ -56,6 +56,40 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
   const [mobileTab, setMobileTab] = useState<'target' | 'own'>('target');
   const [hoverCoord, setHoverCoord] = useState<Coord | null>(null);
   const [hoverSonarCenter, setHoverSonarCenter] = useState<Coord | null>(null);
+  const [shakeTarget, setShakeTarget] = useState<boolean>(false);
+  const [shakeOwn, setShakeOwn] = useState<boolean>(false);
+  const [mineBanner, setMineBanner] = useState<{
+    mineByEnemyOnMe: boolean;
+    revealedCoord?: Coord;
+  } | null>(null);
+
+  useEffect(() => {
+    const shot = gameState.lastShot;
+    if (!shot) return;
+
+    if (shot.hitAnyShip || shot.triggeredMine) {
+      if (shot.shooterSlot === gameState.mySlot) {
+        setShakeTarget(true);
+        const t = window.setTimeout(() => setShakeTarget(false), 420);
+        return () => window.clearTimeout(t);
+      } else {
+        setShakeOwn(true);
+        const t = window.setTimeout(() => setShakeOwn(false), 420);
+        return () => window.clearTimeout(t);
+      }
+    }
+  }, [gameState.lastShot?.id, gameState.mySlot]);
+
+  useEffect(() => {
+    const shot = gameState.lastShot;
+    if (!shot || !shot.triggeredMine) return;
+    setMineBanner({
+      mineByEnemyOnMe: shot.shooterSlot !== gameState.mySlot,
+      revealedCoord: shot.mineRevealedOwnCoord,
+    });
+    const t = window.setTimeout(() => setMineBanner(null), 5500);
+    return () => window.clearTimeout(t);
+  }, [gameState.lastShot?.id, gameState.mySlot]);
 
   // Hotkey R cycles torpedo launch direction
   useEffect(() => {
@@ -163,9 +197,9 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
 
   const islandSet = useMemo(() => new Set(gameState.islands.map(coordKey)), [gameState.islands]);
 
-  // Cell sizing tuned so both boards fit comfortably inside a single 1080p/900p/768p viewport without scrolling!
-  const targetCellPx = boardSize <= 12 ? 36 : boardSize <= 16 ? 28 : 23;
-  const ownCellPx = boardSize <= 12 ? 25 : boardSize <= 16 ? 20 : 17;
+  // Cell sizing tuned so both boards + live weapon guide bar fit inside 1 viewport without scrolling!
+  const targetCellPx = boardSize <= 12 ? 34 : boardSize <= 16 ? 26 : 21;
+  const ownCellPx = boardSize <= 12 ? 24 : boardSize <= 16 ? 19 : 16;
 
   const anyNapalmBurning = gameState.myShips.some(
     (s) => !s.sunk && s.cells.some((c) => c.napalmBurning && c.hp > 0)
@@ -173,6 +207,34 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
 
   return (
     <div className="h-full flex flex-col justify-center gap-2">
+      {/* Prominent Sea Mine Impact Highlight Banner */}
+      {mineBanner && (
+        <div
+          className={`max-w-3xl mx-auto w-full px-4 py-2 rounded-xl border shadow-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 ${
+            mineBanner.mineByEnemyOnMe
+              ? 'bg-amber-500/20 border-amber-400 text-amber-100'
+              : 'bg-rose-500/25 border-rose-400 text-rose-100'
+          }`}
+        >
+          <SeaMineIcon className="w-4 h-4 shrink-0 text-amber-300" />
+          {mineBanner.mineByEnemyOnMe ? (
+            <span>
+              BẪY THUỶ LÔI CỦA BẠN PHÁT NỔ! Đã cắt đứng lượt bắn của địch
+              {mineBanner.revealedCoord
+                ? ` & làm lộ toạ độ ${formatCoordLabel(mineBanner.revealedCoord)} trên bản đồ địch!`
+                : '!'}
+            </span>
+          ) : (
+            <span>
+              DẪM TRÚNG THUỶ LÔI BẪY CỦA ĐỊCH! Lượt bắn của bạn bị cắt ngay lập tức
+              {mineBanner.revealedCoord
+                ? ` & bị lộ toạ độ ${formatCoordLabel(mineBanner.revealedCoord)} bên sân nhà!`
+                : '!'}
+            </span>
+          )}
+        </div>
+      )}
+
       {/* Mobile Switcher */}
       <div className="flex lg:hidden gap-1 p-1 rounded-xl bg-navy-900 border border-navy-800 max-w-xs mx-auto w-full">
         <button
@@ -203,7 +265,7 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
             mobileTab === 'target' ? 'flex' : 'hidden lg:flex'
           } flex-col bg-navy-900/95 border ${
             isMyTurn ? 'border-sky-400/50 shadow-sky-500/10' : 'border-navy-700/80'
-          } rounded-2xl p-3 sm:p-4 shadow-2xl`}
+          } rounded-2xl p-3 sm:p-4 shadow-2xl ${shakeTarget ? 'animate-board-shake' : ''}`}
         >
           <div className="flex items-center justify-between mb-2 gap-3">
             <div className="flex items-center gap-2">
@@ -296,7 +358,20 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
                       }
 
                       if (isRecentImpact) {
-                        bg += ' ring-1 ring-inset ring-white/75';
+                        bg +=
+                          status === 'hit' ||
+                          status === 'sunk' ||
+                          status === 'armor_cracked' ||
+                          status === 'mine_triggered'
+                            ? ' ring-2 ring-inset ring-orange-300 animate-blast-cell'
+                            : ' ring-1 ring-inset ring-white/75';
+                      }
+
+                      const isMinePinpoint = Boolean(
+                        sonar && sonar.id.startsWith('mine-') && status === 'unknown'
+                      );
+                      if (isMinePinpoint) {
+                        bg = 'bg-amber-500/25 border-amber-400 ring-1 ring-inset ring-amber-300';
                       }
 
                       const titleParts: string[] = [formatCoordLabel(coord)];
@@ -374,10 +449,16 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
                             </div>
                           )}
 
-                          {/* Sonar Count Badge */}
+                          {/* Sonar Count OR Mine-Revealed Ship Pinpoint Badge */}
                           {sonar && (
-                            <span className="absolute -top-1 -right-1 z-10 px-1 rounded bg-sky-500 text-slate-950 font-mono text-[9px] font-bold leading-tight shadow">
-                              {sonar.detectedCount}
+                            <span
+                              className={`absolute -top-1 -right-1 z-10 px-1 rounded font-mono text-[9px] font-bold leading-tight shadow ${
+                                sonar.id.startsWith('mine-')
+                                  ? 'bg-amber-400 text-slate-950 animate-pulse'
+                                  : 'bg-sky-500 text-slate-950'
+                              }`}
+                            >
+                              {sonar.id.startsWith('mine-') ? 'LỘ!' : sonar.detectedCount}
                             </span>
                           )}
                         </button>
@@ -413,7 +494,9 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
         <div
           className={`${
             mobileTab === 'own' ? 'flex' : 'hidden lg:flex'
-          } flex-col bg-navy-900/95 border border-navy-700/80 rounded-2xl p-3 sm:p-4 shadow-xl max-w-md`}
+          } flex-col bg-navy-900/95 border border-navy-700/80 rounded-2xl p-3 sm:p-4 shadow-xl max-w-md ${
+            shakeOwn ? 'animate-board-shake' : ''
+          }`}
         >
           <div className="flex items-center justify-between mb-2 gap-2">
             <h2 className="text-xs sm:text-sm font-bold text-slate-200">
