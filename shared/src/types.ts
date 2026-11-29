@@ -199,6 +199,30 @@ export interface MatchScoreSummary {
   slot1Sunk: number;
 }
 
+export interface RoomRoundRecord {
+  roundNumber: number;
+  finishedAt: number;
+  mapSize: MapSizeId;
+  difficulty: DifficultyMode;
+  winnerSlot: 0 | 1 | null;
+  winReason: 'elimination' | 'forfeit' | 'time_up' | 'draw';
+  turnsPlayed: number;
+  slot0Name: string;
+  slot1Name: string;
+  slot0Damage: number;
+  slot1Damage: number;
+  slot0Sunk: number;
+  slot1Sunk: number;
+}
+
+export interface RoomSeriesScore {
+  roundNumber: number;
+  slot0Wins: number;
+  slot1Wins: number;
+  draws: number;
+  rounds: RoomRoundRecord[];
+}
+
 export interface ClientGameState {
   roomCode: string;
   phase: GamePhase;
@@ -230,6 +254,7 @@ export interface ClientGameState {
   winnerSlot: 0 | 1 | null;
   winReason?: 'elimination' | 'forfeit' | 'time_up' | 'draw';
   scoreSummary?: MatchScoreSummary;
+  seriesScore: RoomSeriesScore;
   revealedEnemyShipsAtEnd?: OwnShipState[];
 }
 
@@ -274,6 +299,7 @@ export interface ClientToServerEvents {
   ) => void;
   send_radio: (payload: { messageId?: RadioQuickMessageId; customText?: string }) => void;
   request_rematch: () => void;
+  reset_series_score: () => void;
   leave_room: () => void;
 }
 

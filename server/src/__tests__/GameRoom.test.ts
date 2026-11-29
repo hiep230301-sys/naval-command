@@ -283,4 +283,43 @@ describe('GameRoom & TacticalAiBot Authoritative Engine', () => {
     expect(state.scoreSummary?.slot1Damage).toBe(0);
     room.dispose();
   });
+
+  it('tracks multi-round series scoreboard, grants loser first turn on rematch, and supports host score reset', () => {
+    const rng = createSeededRng(2026);
+    const room = setupTwoPlayerBattle({ mapSize: '12x12', turnTimerSeconds: 0 }, 2026);
+    expect(room.activeSlot).toBe(0);
+
+    // Slot 0 deals 1 hit and wins Round 1 on time_up
+    const targetCell = room.players[1]!.ships[0].cells[0].coord;
+    expect(room.fireShot(0, { weaponId: 'standard', target: targetCell }).ok).toBe(true);
+    room.handleMatchTimeUp();
+
+    const postR1 = room.getClientStateForSlot(0);
+    expect(postR1.seriesScore.slot0Wins).toBe(1);
+    expect(postR1.seriesScore.slot1Wins).toBe(0);
+    expect(postR1.seriesScore.rounds.length).toBe(1);
+    expect(postR1.seriesScore.rounds[0].winnerSlot).toBe(0);
+
+    // Both players request rematch -> Round 2 starts, and LOSER (Slot 1) goes first!
+    room.requestRematch(0);
+    expect(room.requestRematch(1)).toBe(true);
+    expect(room.phase).toBe('placement');
+    expect(room.getClientStateForSlot(0).seriesScore.roundNumber).toBe(2);
+
+    const preset = room.getPreset();
+    const f0 = generateRandomFleetPlacement(preset, room.players[0]!.islands, rng, true);
+    const f1 = generateRandomFleetPlacement(preset, room.players[1]!.islands, rng, true);
+    expect(room.submitPlacement(0, f0).ok).toBe(true);
+    expect(room.submitPlacement(1, f1).ok).toBe(true);
+
+    expect(room.phase).toBe('battle');
+    expect(room.activeSlot).toBe(1); // Loser of Round 1 fires first in Round 2!
+
+    // Non-host cannot reset score, Host (slot 0) can reset score to 0-0
+    expect(room.resetSeriesScore(1).ok).toBe(false);
+    expect(room.resetSeriesScore(0).ok).toBe(true);
+    expect(room.getClientStateForSlot(0).seriesScore.slot0Wins).toBe(0);
+    expect(room.getClientStateForSlot(0).seriesScore.rounds.length).toBe(0);
+    room.dispose();
+  });
 });

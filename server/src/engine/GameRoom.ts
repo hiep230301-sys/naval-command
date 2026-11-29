@@ -32,6 +32,7 @@ import {
   type PlayerSummary,
   type RadioQuickMessageId,
   type RoomConfig,
+  type RoomRoundRecord,
   type ShipCellStatus,
   type ShotOutcomeSummary,
   type SonarScanMarker,
@@ -127,12 +128,19 @@ export class GameRoom {
   public battleLog: BattleLogEntry[] = [];
   public winnerSlot: 0 | 1 | null = null;
   public winReason?: 'elimination' | 'forfeit' | 'time_up' | 'draw';
+  public roundNumber = 1;
+  public slot0Wins = 0;
+  public slot1Wins = 0;
+  public draws = 0;
+  public roundHistory: RoomRoundRecord[] = [];
   public lastActivityAt: number = Date.now();
 
   private readonly rng: () => number;
   private readonly callbacks: GameRoomCallbacks;
   private readonly aiShotDelayMs: number;
   private seq = 0;
+  private nextStartingSlot: 0 | 1 = 0;
+  private currentRoundRecorded = false;
   private turnTimerHandle: ReturnType<typeof setTimeout> | null = null;
   private matchTimerHandle: ReturnType<typeof setTimeout> | null = null;
   private aiTimerHandle: ReturnType<typeof setTimeout> | null = null;
@@ -327,8 +335,14 @@ export class GameRoom {
       isAi: false,
     });
     this.players[1] = p2;
+    this.roundNumber = 1;
+    this.slot0Wins = 0;
+    this.slot1Wins = 0;
+    this.draws = 0;
+    this.roundHistory = [];
+    this.nextStartingSlot = 0;
     this.enterPlacementPhase();
-    this.appendLog('info', `${p2.name} đã gia nhập chiến trường! Bắt đầu giai đoạn dàn trận.`, 1);
+    this.appendLog('info', `${p2.name} đã vào phòng! Bắt đầu giai đoạn bố trí hạm đội.`, 1);
     return { ok: true };
   }
 
@@ -401,12 +415,13 @@ export class GameRoom {
     const preset = this.getPreset();
     this.phase = 'placement';
     this.turnNumber = 0;
-    this.activeSlot = 0;
+    this.activeSlot = this.nextStartingSlot;
     this.actionsRemaining = 2;
     this.specialWeaponUsedThisTurn = false;
     this.lastShot = null;
     this.winnerSlot = null;
     this.winReason = undefined;
+    this.currentRoundRecorded = false;
     this.pendingSymmetricAirdropForSlot = null;
     this.battleLog = [];
 
@@ -513,7 +528,7 @@ export class GameRoom {
     const preset = this.getPreset();
     this.phase = 'battle';
     this.turnNumber = 1;
-    this.activeSlot = 0;
+    this.activeSlot = this.nextStartingSlot;
     this.actionsRemaining = 2;
     this.specialWeaponUsedThisTurn = false;
     this.lastShot = null;
@@ -915,13 +930,10 @@ export class GameRoom {
 
     // Check win condition first
     if (defender.ships.every((s) => s.sunk)) {
-      this.phase = 'game_over';
-      this.winnerSlot = slot;
-      this.winReason = 'elimination';
-      this.clearTimers();
+      this.finalizeRoundOutcome(slot, 'elimination');
       this.appendLog(
         'info',
-        `🏆 CHIẾN THẮNG ÁP ĐẢO! ${shooter.name} đã tiêu diệt toàn bộ hạm đội đối phương!`,
+        `CHIẾN THẮNG! ${shooter.name} đã tiêu diệt toàn bộ hạm đội đối phương ở Ván #${this.roundNumber}!`,
         slot
       );
     } else if (triggeredMine) {
@@ -1222,13 +1234,10 @@ export class GameRoom {
         if (ship.cells.every((c) => c.hp <= 0)) {
           this.handleShipSunk(attackerSlot, victimSlot, ship);
           if (victim.ships.every((s) => s.sunk)) {
-            this.phase = 'game_over';
-            this.winnerSlot = attackerSlot;
-            this.winReason = 'elimination';
-            this.clearTimers();
+            this.finalizeRoundOutcome(attackerSlot, 'elimination');
             this.appendLog(
               'info',
-              `🏆 CHIẾN THẮNG! Đám cháy Napalm đã nhấn chìm chiến hạm cuối cùng của ${victim.name}!`,
+              `CHIẾN THẮNG! Đám cháy Napalm đã nhấn chìm chiến hạm cuối cùng của ${victim.name}!`,
               attackerSlot
             );
             return;
@@ -1365,10 +1374,67 @@ export class GameRoom {
     };
   }
 
+  private finalizeRoundOutcome(
+    winnerSlot: 0 | 1 | null,
+    winReason: 'elimination' | 'forfeit' | 'time_up' | 'draw'
+  ): void {
+    this.phase = 'game_over';
+    this.winnerSlot = winnerSlot;
+    this.winReason = winReason;
+    this.clearTimers();
+
+    if (this.currentRoundRecorded) return;
+    this.currentRoundRecorded = true;
+
+    if (winnerSlot === 0) {
+      this.slot0Wins += 1;
+      this.nextStartingSlot = 1; // Loser (Slot 1) shoots first next round!
+    } else if (winnerSlot === 1) {
+      this.slot1Wins += 1;
+      this.nextStartingSlot = 0; // Loser (Slot 0) shoots first next round!
+    } else {
+      this.draws += 1;
+      this.nextStartingSlot = (1 - this.nextStartingSlot) as 0 | 1;
+    }
+
+    const summary = this.computeScoreSummary();
+    this.roundHistory.push({
+      roundNumber: this.roundNumber,
+      finishedAt: Date.now(),
+      mapSize: this.config.mapSize,
+      difficulty: this.config.difficulty,
+      winnerSlot,
+      winReason,
+      turnsPlayed: this.turnNumber,
+      slot0Name: this.players[0].name,
+      slot1Name: this.players[1]?.name ?? 'Đối phương',
+      slot0Damage: summary.slot0Damage,
+      slot1Damage: summary.slot1Damage,
+      slot0Sunk: summary.slot0Sunk,
+      slot1Sunk: summary.slot1Sunk,
+    });
+    if (this.roundHistory.length > 50) {
+      this.roundHistory.splice(0, this.roundHistory.length - 50);
+    }
+  }
+
+  public resetSeriesScore(slot: 0 | 1): { ok: true } | { ok: false; error: string } {
+    this.touch();
+    if (slot !== 0) {
+      return { ok: false, error: 'Chỉ Chủ phòng mới có thể đặt lại tỉ số kèo đấu.' };
+    }
+    this.slot0Wins = 0;
+    this.slot1Wins = 0;
+    this.draws = 0;
+    this.roundHistory = [];
+    this.roundNumber = 1;
+    this.nextStartingSlot = 0;
+    this.appendLog('info', 'Chủ phòng đã đặt lại bảng tỉ số phòng về 0 - 0.', 0);
+    return { ok: true };
+  }
+
   public handleMatchTimeUp(): void {
     if (this.disposed || this.phase !== 'battle') return;
-    this.phase = 'game_over';
-    this.clearTimers();
 
     const summary = this.computeScoreSummary();
     const p0Name = this.players[0].name;
@@ -1378,8 +1444,7 @@ export class GameRoom {
       summary.slot0Damage > summary.slot1Damage ||
       (summary.slot0Damage === summary.slot1Damage && summary.slot0Sunk > summary.slot1Sunk)
     ) {
-      this.winnerSlot = 0;
-      this.winReason = 'time_up';
+      this.finalizeRoundOutcome(0, 'time_up');
       this.appendLog(
         'info',
         `Hết thời gian hiệp đấu! ${p0Name} chiến thắng theo điểm sát thương (${summary.slot0Damage} vs ${summary.slot1Damage} đốt tàu)!`,
@@ -1389,16 +1454,14 @@ export class GameRoom {
       summary.slot1Damage > summary.slot0Damage ||
       (summary.slot1Damage === summary.slot0Damage && summary.slot1Sunk > summary.slot0Sunk)
     ) {
-      this.winnerSlot = 1;
-      this.winReason = 'time_up';
+      this.finalizeRoundOutcome(1, 'time_up');
       this.appendLog(
         'info',
         `Hết thời gian hiệp đấu! ${p1Name} chiến thắng theo điểm sát thương (${summary.slot1Damage} vs ${summary.slot0Damage} đốt tàu)!`,
         1
       );
     } else {
-      this.winnerSlot = null;
-      this.winReason = 'draw';
+      this.finalizeRoundOutcome(null, 'draw');
       this.appendLog(
         'info',
         `Hết thời gian hiệp đấu! Hai bên bất phân thắng bại (${summary.slot0Damage} - ${summary.slot1Damage})!`
@@ -1434,16 +1497,21 @@ export class GameRoom {
   public forfeitPlayer(forfeitingSlot: 0 | 1, reasonMessage?: string): void {
     this.touch();
     if (this.phase === 'game_over') return;
+    const wasInBattle = this.phase === 'battle';
     const winner = (1 - forfeitingSlot) as 0 | 1;
-    this.phase = 'game_over';
-    this.winnerSlot = winner;
-    this.winReason = 'forfeit';
-    this.clearTimers();
+    if (wasInBattle) {
+      this.finalizeRoundOutcome(winner, 'forfeit');
+    } else {
+      this.phase = 'game_over';
+      this.winnerSlot = winner;
+      this.winReason = 'forfeit';
+      this.clearTimers();
+    }
     const loserName = this.players[forfeitingSlot]?.name ?? 'Đối phương';
-    const winnerName = this.players[winner]?.name ?? 'Đô đốc';
+    const winnerName = this.players[winner]?.name ?? 'Chỉ huy';
     this.appendLog(
       'info',
-      reasonMessage ?? `🏳️ ${loserName} đã rút lui khỏi chiến trường. ${winnerName} giành chiến thắng!`,
+      reasonMessage ?? `${loserName} đã rút lui khỏi trận đấu. ${winnerName} giành chiến thắng!`,
       winner
     );
   }
@@ -1484,6 +1552,7 @@ export class GameRoom {
     }
 
     if (this.players[0].rematchRequested && this.players[1]?.rematchRequested) {
+      this.roundNumber += 1;
       this.enterPlacementPhase();
       return true;
     }
@@ -1605,6 +1674,13 @@ export class GameRoom {
       winnerSlot: this.winnerSlot,
       winReason: this.winReason,
       scoreSummary: this.computeScoreSummary(),
+      seriesScore: {
+        roundNumber: this.roundNumber,
+        slot0Wins: this.slot0Wins,
+        slot1Wins: this.slot1Wins,
+        draws: this.draws,
+        rounds: this.roundHistory.map((r) => ({ ...r })),
+      },
       revealedEnemyShipsAtEnd:
         this.phase === 'game_over' && opponent
           ? opponent.ships.map((s) => ({

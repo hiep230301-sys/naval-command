@@ -3,6 +3,7 @@ import {
   Bot,
   Clock,
   HelpCircle,
+  History,
   Loader2,
   Swords,
   User,
@@ -30,6 +31,8 @@ export interface CommandLobbyProps {
   onQuickMatch: (playerName: string, preferredMapSize: MapSizeId) => Promise<{ ok: boolean; error?: string }>;
   onCancelQuickMatch: () => void;
   onOpenGuide?: () => void;
+  onOpenHistory?: () => void;
+  historyCount?: number;
 }
 
 type LobbyMode = 'vs_ai' | 'create_2p' | 'join';
@@ -60,6 +63,8 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
   onQuickMatch,
   onCancelQuickMatch,
   onOpenGuide,
+  onOpenHistory,
+  historyCount = 0,
 }) => {
   const [mode, setMode] = useState<LobbyMode>(() => (initialJoinCode ? 'join' : 'vs_ai'));
   const [callsign, setCallsign] = useState<string>(loadCallsign);
@@ -169,6 +174,21 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {onOpenHistory && (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.play('click');
+                onOpenHistory();
+              }}
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-navy-850 hover:bg-navy-800 border border-navy-700/80 text-xs font-medium text-amber-300 transition-colors"
+              title="Xem lịch sử các trận đã đấu"
+            >
+              <History className="w-3.5 h-3.5" />
+              <span>Lịch sử{historyCount > 0 ? ` (${historyCount})` : ''}</span>
+            </button>
+          )}
+
           {onOpenGuide && (
             <button
               type="button"

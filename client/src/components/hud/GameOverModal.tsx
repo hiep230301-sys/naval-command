@@ -1,17 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Eye, EyeOff, LogOut, RotateCcw, Trophy } from 'lucide-react';
+import { Eye, EyeOff, History, LogOut, RotateCcw, Trophy } from 'lucide-react';
 import type { ClientGameState } from '@naval-command/shared';
 import { soundEngine } from '../../audio/soundEngine';
 
 export interface GameOverModalProps {
   gameState: ClientGameState;
   onRequestRematch: () => void;
+  onOpenScoreHistory?: () => void;
   onLeaveRoom: () => void;
 }
 
 export const GameOverModal: React.FC<GameOverModalProps> = ({
   gameState,
   onRequestRematch,
+  onOpenScoreHistory,
   onLeaveRoom,
 }) => {
   const [minimized, setMinimized] = useState(false);
@@ -97,6 +99,33 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             {isDraw ? 'Hoà kịch tính!' : won ? 'Chiến thắng!' : 'Hạm đội thất thủ'}
           </h2>
           <p className="text-xs text-slate-300 leading-relaxed">{subtitle}</p>
+        </div>
+
+        {/* Room Series Score Banner */}
+        <div className="px-3.5 py-2.5 rounded-xl bg-amber-500/10 border border-amber-400/35 flex items-center justify-between gap-2 text-xs">
+          <div className="text-left">
+            <div className="font-bold text-amber-200">
+              Tỉ số Phòng (Sau {gameState.seriesScore.rounds.length} ván):{' '}
+              <span className="font-mono text-sm text-white ml-1">
+                {gameState.mySlot === 0
+                  ? `${gameState.seriesScore.slot0Wins} - ${gameState.seriesScore.slot1Wins}`
+                  : `${gameState.seriesScore.slot1Wins} - ${gameState.seriesScore.slot0Wins}`}
+              </span>
+            </div>
+            <div className="text-[11px] text-slate-400">
+              Ván sau người thua được bắn trước
+            </div>
+          </div>
+          {onOpenScoreHistory && (
+            <button
+              type="button"
+              onClick={onOpenScoreHistory}
+              className="px-2.5 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 border border-navy-700 text-[11px] font-semibold text-sky-300 inline-flex items-center gap-1 shrink-0"
+            >
+              <History className="w-3.5 h-3.5" />
+              <span>Lịch sử</span>
+            </button>
+          )}
         </div>
 
         {/* Score Breakdown Table */}

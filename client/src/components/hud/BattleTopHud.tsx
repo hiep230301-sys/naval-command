@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Clock, HelpCircle, LogOut, MessageSquare, Timer, WifiOff } from 'lucide-react';
+import { Clock, HelpCircle, LogOut, MessageSquare, Timer, Trophy, WifiOff } from 'lucide-react';
 import { DIFFICULTY_LABELS, type ClientGameState } from '@naval-command/shared';
 import { AudioControlPopover } from './AudioControlPopover';
 import { NavalCrestIcon } from '../icons/TacticalIcons';
@@ -9,6 +9,7 @@ export interface BattleTopHudProps {
   unreadLogCount?: number;
   onOpenComms?: () => void;
   onOpenGuide?: () => void;
+  onOpenScoreHistory?: () => void;
   onLeaveRoom: () => void;
 }
 
@@ -23,6 +24,7 @@ export const BattleTopHud: React.FC<BattleTopHudProps> = ({
   unreadLogCount = 0,
   onOpenComms,
   onOpenGuide,
+  onOpenScoreHistory,
   onLeaveRoom,
 }) => {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
@@ -99,6 +101,23 @@ export const BattleTopHud: React.FC<BattleTopHudProps> = ({
             Điểm: <strong className="text-teal-300">{myDamage}</strong>-
             <strong className="text-rose-300">{enemyDamage}</strong>
           </span>
+
+          {onOpenScoreHistory && (
+            <button
+              type="button"
+              onClick={onOpenScoreHistory}
+              title="Bấm xem bảng tỉ số kèo đấu trong phòng & lịch sử"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-[11px] sm:text-xs font-bold text-amber-200 transition-colors"
+            >
+              <Trophy className="w-3 h-3 text-amber-400 shrink-0" />
+              <span>
+                Kèo{' '}
+                {gameState.mySlot === 0
+                  ? `${gameState.seriesScore.slot0Wins}-${gameState.seriesScore.slot1Wins}`
+                  : `${gameState.seriesScore.slot1Wins}-${gameState.seriesScore.slot0Wins}`}
+              </span>
+            </button>
+          )}
 
           <span className="hidden md:inline-block px-2 py-0.5 rounded-md bg-navy-850 border border-navy-700 text-[11px] text-slate-400">
             #{gameState.roomCode} • {DIFFICULTY_LABELS[gameState.config.difficulty].name}

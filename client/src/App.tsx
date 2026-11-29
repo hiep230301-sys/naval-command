@@ -31,6 +31,13 @@ import {
   NEWBIE_GUIDE_SEEN_KEY,
   NewPlayerGuideModal,
 } from './components/hud/NewPlayerGuideModal';
+import { ScoreHistoryModal } from './components/hud/ScoreHistoryModal';
+import {
+  clearMatchHistory,
+  loadMatchHistory,
+  recordCompletedMatchFromState,
+  type PersonalMatchEntry,
+} from './storage/matchHistoryStore';
 
 interface TacticalAlert {
   id: string;
@@ -55,6 +62,10 @@ export function App() {
       return false;
     }
   });
+  const [historyOpen, setHistoryOpen] = useState<boolean>(false);
+  const [personalHistory, setPersonalHistory] = useState<PersonalMatchEntry[]>(() =>
+    loadMatchHistory()
+  );
 
   const playerNameRef = useRef<string>('Chỉ Huy');
   const mySlotRef = useRef<0 | 1 | undefined>(undefined);
@@ -75,6 +86,12 @@ export function App() {
       soundEngine.setBgmTrack('battle');
     }
   }, [gameState?.phase]);
+
+  useEffect(() => {
+    if (gameState?.phase === 'game_over') {
+      setPersonalHistory(recordCompletedMatchFromState(gameState));
+    }
+  }, [gameState?.phase, gameState?.seriesScore.rounds.length, gameState]);
 
   useEffect(() => {
     if (commsOpen && gameState) {
@@ -447,6 +464,8 @@ export function App() {
           onQuickMatch={handleQuickMatch}
           onCancelQuickMatch={handleCancelQuickMatch}
           onOpenGuide={() => setGuideOpen(true)}
+          onOpenHistory={() => setHistoryOpen(true)}
+          historyCount={personalHistory.length}
         />
       )}
 
@@ -466,6 +485,7 @@ export function App() {
           onUnready={handleUnready}
           onLeaveRoom={handleLeaveRoom}
           onOpenGuide={() => setGuideOpen(true)}
+          onOpenScoreHistory={() => setHistoryOpen(true)}
           playSound={handlePlacementSfx}
         />
       )}
@@ -477,6 +497,7 @@ export function App() {
             unreadLogCount={unreadLogCount}
             onOpenComms={() => setCommsOpen((v) => !v)}
             onOpenGuide={() => setGuideOpen(true)}
+            onOpenScoreHistory={() => setHistoryOpen(true)}
             onLeaveRoom={handleLeaveRoom}
           />
 
@@ -529,6 +550,7 @@ export function App() {
             <GameOverModal
               gameState={gameState}
               onRequestRematch={handleRequestRematch}
+              onOpenScoreHistory={() => setHistoryOpen(true)}
               onLeaveRoom={handleLeaveRoom}
             />
           )}
@@ -536,6 +558,22 @@ export function App() {
       )}
 
       <NewPlayerGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
+
+      <ScoreHistoryModal
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        gameState={gameState}
+        personalHistory={personalHistory}
+        onClearPersonalHistory={() => {
+          clearMatchHistory();
+          setPersonalHistory([]);
+          soundEngine.play('click');
+        }}
+        onResetRoomScore={() => {
+          gameSocket.emit('reset_series_score');
+          soundEngine.play('click');
+        }}
+      />
     </div>
   );
 }

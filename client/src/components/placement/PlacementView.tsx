@@ -8,6 +8,7 @@ import {
   RotateCw,
   Shuffle,
   Trash2,
+  Trophy,
   Unlock,
 } from 'lucide-react';
 import {
@@ -41,6 +42,7 @@ export interface PlacementViewProps {
   onUnready: () => void;
   onLeaveRoom: () => void;
   onOpenGuide?: () => void;
+  onOpenScoreHistory?: () => void;
   playSound?: (sfx: 'click' | 'place' | 'rotate' | 'error' | 'ready') => void;
 }
 
@@ -59,6 +61,7 @@ export const PlacementView: React.FC<PlacementViewProps> = ({
   onUnready,
   onLeaveRoom,
   onOpenGuide,
+  onOpenScoreHistory,
   playSound,
 }) => {
   const preset = MAP_PRESETS[gameState.config.mapSize];
@@ -378,6 +381,22 @@ export const PlacementView: React.FC<PlacementViewProps> = ({
           <span className="px-2 py-0.5 rounded bg-navy-800 border border-navy-700 font-mono text-xs text-slate-300">
             #{gameState.roomCode}
           </span>
+          {onOpenScoreHistory && (
+            <button
+              type="button"
+              onClick={onOpenScoreHistory}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-xs font-semibold text-amber-200 transition-colors"
+              title="Xem bảng tỉ số phòng & lịch sử đấu"
+            >
+              <Trophy className="w-3 h-3 text-amber-400" />
+              <span>
+                Ván {gameState.seriesScore.roundNumber} • Kèo{' '}
+                {gameState.mySlot === 0
+                  ? `${gameState.seriesScore.slot0Wins}-${gameState.seriesScore.slot1Wins}`
+                  : `${gameState.seriesScore.slot1Wins}-${gameState.seriesScore.slot0Wins}`}
+              </span>
+            </button>
+          )}
           {!gameState.config.vsAi && (
             <button
               type="button"

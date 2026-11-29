@@ -376,6 +376,17 @@ export class RoomManager {
       this.broadcastRoomState(ctx.room);
     });
 
+    socket.on('reset_series_score', () => {
+      const ctx = this.getMemberContext(socket.id);
+      if (!ctx) return;
+      const res = ctx.room.resetSeriesScore(ctx.slot);
+      if (!res.ok) {
+        socket.emit('error_notice', res.error);
+        return;
+      }
+      this.broadcastRoomState(ctx.room);
+    });
+
     socket.on('leave_room', () => {
       this.removeFromQueue(socket.id);
       this.leaveCurrentRoomIfAny(socket.id);
