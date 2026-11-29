@@ -2,7 +2,9 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-38bdf8.svg)](./LICENSE)
 [![Audio: CC0 Public Domain](https://img.shields.io/badge/Audio-CC0%201.0-14b8a6.svg)](./THIRD_PARTY_NOTICES.md)
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/hiep230301-sys/naval-command)
+[![Live Demo](https://img.shields.io/badge/Play%20Online-naval--command--online.onrender.com-10b981.svg)](https://naval-command-online.onrender.com)
+
+👉 **Chơi trực tuyến ngay tại:** [https://naval-command-online.onrender.com](https://naval-command-online.onrender.com) *(Hỗ trợ cả Máy tính & Điện thoại — Mở được ngay cả khi máy cá nhân đã tắt)*
 
 **Naval Command** là tựa game đối kháng chiến thuật tọa độ thời gian thực **2 người Online & Đấu với Máy (AI)** trên trình duyệt web, thiết kế theo tông màu Hải Quân tối giản hiện đại, gọn trong 1 màn hình và tích hợp cơ chế chống gian lận phía máy chủ (*Authoritative WebSocket Server*).
 
