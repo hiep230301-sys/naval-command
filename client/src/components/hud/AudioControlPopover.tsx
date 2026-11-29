@@ -1,12 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Music, Volume2, VolumeX } from 'lucide-react';
-import { soundEngine } from '../../audio/soundEngine';
+import { Disc3, Music, SkipForward, Volume2, VolumeX } from 'lucide-react';
+import {
+  BGM_TRACK_LIST,
+  soundEngine,
+  type BgmChoiceId,
+} from '../../audio/soundEngine';
 
 export const AudioControlPopover: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [muted, setMuted] = useState(() => soundEngine.isMuted());
   const [bgmVol, setBgmVol] = useState(() => soundEngine.getBgmVolume());
   const [sfxVol, setSfxVol] = useState(() => soundEngine.getSfxVolume());
+  const [bgmChoice, setBgmChoice] = useState<BgmChoiceId>(() => soundEngine.getBgmChoice());
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -14,6 +19,7 @@ export const AudioControlPopover: React.FC = () => {
       setMuted(soundEngine.isMuted());
       setBgmVol(soundEngine.getBgmVolume());
       setSfxVol(soundEngine.getSfxVolume());
+      setBgmChoice(soundEngine.getBgmChoice());
     });
   }, []);
 
@@ -34,7 +40,7 @@ export const AudioControlPopover: React.FC = () => {
         type="button"
         onClick={() => setOpen((v) => !v)}
         className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-navy-850 hover:bg-navy-800 border border-navy-700/80 text-xs font-medium text-slate-200 transition-colors"
-        title="Tuỳ chỉnh âm thanh & nhạc nền"
+        title="Tuỳ chỉnh nhạc nền & hiệu ứng âm thanh"
       >
         {muted ? (
           <VolumeX className="w-3.5 h-3.5 text-rose-400" />
@@ -45,9 +51,9 @@ export const AudioControlPopover: React.FC = () => {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-64 rounded-xl bg-navy-900 border border-navy-700 shadow-2xl p-3.5 z-50 space-y-3">
+        <div className="absolute right-0 mt-2 w-72 rounded-xl bg-navy-900 border border-navy-700 shadow-2xl p-3.5 z-50 space-y-3.5">
           <div className="flex items-center justify-between pb-2 border-b border-navy-800">
-            <span className="text-xs font-semibold text-slate-200">Điều chỉnh âm thanh</span>
+            <span className="text-xs font-semibold text-slate-200">Đài nhạc & Hiệu ứng</span>
             <button
               type="button"
               onClick={() => soundEngine.toggleMute()}
@@ -61,11 +67,41 @@ export const AudioControlPopover: React.FC = () => {
             </button>
           </div>
 
+          {/* Jukebox Track Switcher */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs text-slate-300">
+              <span className="inline-flex items-center gap-1.5">
+                <Disc3 className="w-3.5 h-3.5 text-amber-400" />
+                Giai điệu nền
+              </span>
+              <button
+                type="button"
+                onClick={() => soundEngine.cycleNextBgmTrack()}
+                className="inline-flex items-center gap-1 text-[11px] text-sky-300 hover:text-sky-200 font-medium"
+              >
+                <SkipForward className="w-3 h-3" />
+                Đổi bài
+              </button>
+            </div>
+            <select
+              value={bgmChoice}
+              onChange={(e) => soundEngine.setBgmChoice(e.target.value as BgmChoiceId)}
+              className="w-full h-8 px-2.5 rounded-lg bg-navy-950 border border-navy-700 text-xs text-slate-200 focus:outline-none focus:border-sky-400"
+            >
+              {BGM_TRACK_LIST.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* BGM Volume */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs text-slate-300">
               <span className="inline-flex items-center gap-1.5">
                 <Music className="w-3.5 h-3.5 text-sky-400" />
-                Nhạc nền (CC0)
+                Âm lượng nhạc nền
               </span>
               <span className="font-mono text-[11px] text-slate-400">
                 {muted ? '0%' : `${Math.round(bgmVol * 100)}%`}
@@ -81,11 +117,12 @@ export const AudioControlPopover: React.FC = () => {
             />
           </div>
 
+          {/* SFX Volume */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs text-slate-300">
               <span className="inline-flex items-center gap-1.5">
                 <Volume2 className="w-3.5 h-3.5 text-teal-400" />
-                Hiệu ứng pháo kích
+                Hiệu ứng tương tác
               </span>
               <span className="font-mono text-[11px] text-slate-400">
                 {muted ? '0%' : `${Math.round(sfxVol * 100)}%`}

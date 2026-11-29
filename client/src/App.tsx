@@ -47,6 +47,7 @@ export function App() {
 
   const playerNameRef = useRef<string>('Chỉ Huy');
   const mySlotRef = useRef<0 | 1 | undefined>(undefined);
+  const comboStreakRef = useRef<number>(0);
   mySlotRef.current = gameState?.mySlot;
 
   const initialJoinCode = useMemo(() => {
@@ -96,6 +97,7 @@ export function App() {
 
       window.setTimeout(() => {
         if (outcome.triggeredMine) {
+          comboStreakRef.current = 0;
           soundEngine.play('mine_blast');
           pushAlert(
             'rose',
@@ -105,6 +107,13 @@ export function App() {
           );
           return;
         }
+
+        if (outcome.hitAnyShip) {
+          comboStreakRef.current += 1;
+        } else {
+          comboStreakRef.current = 0;
+        }
+        const streak = comboStreakRef.current;
 
         if (outcome.sunkShipAnnouncement) {
           soundEngine.play('ship_sunk');
@@ -118,9 +127,25 @@ export function App() {
             pushAlert('amber', 'Nứt Giáp Bọc Thép (còn 1 HP) — Giữ nguyên lượt bắn!');
           }
         } else if (outcome.hitAnyShip) {
-          soundEngine.play(outcome.weaponId === 'napalm' ? 'napalm_burn' : 'hit_explosion');
+          soundEngine.play(
+            outcome.weaponId === 'napalm' ? 'napalm_burn' : 'hit_explosion',
+            streak
+          );
+          if (streak >= 2 && outcome.shooterSlot === mySlot) {
+            pushAlert('sky', `Chuỗi bắn trúng liên hoàn x${streak}! Bắn tiếp ngay!`);
+          }
         } else if (outcome.collectedWeapons.length > 0) {
           soundEngine.play('crate_pickup');
+        } else if (outcome.impactedCells.some((c) => c.result === 'island')) {
+          soundEngine.play('rock_bonk');
+          if (outcome.shooterSlot === mySlot) {
+            pushAlert(
+              'amber',
+              outcome.weaponId === 'torpedo'
+                ? 'Ngư lôi đâm sầm vào đá ngầm ẩn dưới mặt nước!'
+                : 'Cốc! Đạn dội trúng rạn đá ngầm ẩn dưới biển!'
+            );
+          }
         } else {
           soundEngine.play('water_splash');
         }

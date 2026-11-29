@@ -6,14 +6,16 @@ This document records the license audit of all external assets, fonts, and open-
 
 ## 1. Background Music Assets (CC0 1.0 Universal — Public Domain)
 
-Both background music files bundled under `client/public/audio/` have been verified directly against their upstream source pages as **Creative Commons Zero v1.0 Universal (CC0 1.0 — Public Domain Dedication)**, waiving all copyright and related rights worldwide. Voluntary courtesy credits are provided below:
+All four background music files bundled under `client/public/audio/` have been verified directly against their upstream source pages as **Creative Commons Zero v1.0 Universal (CC0 1.0 — Public Domain Dedication)**, waiving all copyright and related rights worldwide. Voluntary courtesy credits are provided below:
 
 | Local File | Upstream Title | Author / Creator | License | Verified Source URL |
 | :--- | :--- | :--- | :--- | :--- |
-| `client/public/audio/bgm-lobby.mp3` | *Underwater Theme* | **Cleyton Kauffman** (`CleytonKauffman`) | [CC0 1.0 Public Domain](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/underwater-theme |
-| `client/public/audio/bgm-battle.mp3` | *Battle Theme A* | **cynicmusic** | [CC0 1.0 Public Domain](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/battle-theme-a |
+| `client/public/audio/bgm-harbor-adventure.mp3` | *Happy Adventure (Loop)* | **TinyWorlds** | [CC0 1.0 Public Domain](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/happy-adventure-loop |
+| `client/public/audio/bgm-island-tiki.mp3` | *Enchanted Tiki 86* | **cynicmusic** | [CC0 1.0 Public Domain](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/enchanted-tiki-86 |
+| `client/public/audio/bgm-arcade-awake.mp3` | *Awake! (Megawall-10)* | **cynicmusic** | [CC0 1.0 Public Domain](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/awake-megawall-10 |
+| `client/public/audio/bgm-tactical-groove.mp3` | *Tower Defense Theme* | **DST** | [CC0 1.0 Public Domain](https://creativecommons.org/publicdomain/zero/1.0/) | https://opengameart.org/content/tower-defense-theme |
 
-*Note: All interactive sound effects (cannon fire, sonar pings, splashes, alerts) are generated procedurally at runtime via the browser Web Audio API (`client/src/audio/soundEngine.ts`) using original code with zero external sample files.*
+*Note: All interactive arcade sound effects (cannon pops, rising combo hit chimes, bubbly water splashes, hidden-reef ricochets, crate fanfares, and alerts) are generated procedurally at runtime via the browser Web Audio API (`client/src/audio/soundEngine.ts`) using original code with zero external sample files.*
 
 ---
 

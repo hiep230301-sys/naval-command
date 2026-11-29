@@ -9,6 +9,7 @@ export type SoundEffectId =
   | 'hit_explosion'
   | 'armor_clang'
   | 'water_splash'
+  | 'rock_bonk'
   | 'ship_sunk'
   | 'mine_blast'
   | 'crate_pickup'
@@ -18,33 +19,48 @@ export type SoundEffectId =
   | 'defeat'
   | 'radio_beep';
 
-export type BgmTrackId = 'lobby' | 'battle' | 'none';
+export type BgmScene = 'lobby' | 'battle';
+export type BgmChoiceId = 'auto' | 'harbor' | 'tiki' | 'arcade' | 'groove';
+export type ConcreteTrackId = Exclude<BgmChoiceId, 'auto'>;
+
+export const BGM_TRACK_LIST: Array<{ id: BgmChoiceId; label: string }> = [
+  { id: 'auto', label: 'Tự động đổi theo màn' },
+  { id: 'harbor', label: 'Ra khơi vui nhộn' },
+  { id: 'tiki', label: 'Đảo nhiệt đới Tiki' },
+  { id: 'arcade', label: 'Đại chiến Arcade' },
+  { id: 'groove', label: 'Nhịp điệu Chiến thuật' },
+];
+
+const TRACK_FILES: Record<ConcreteTrackId, string> = {
+  harbor: '/audio/bgm-harbor-adventure.mp3',
+  tiki: '/audio/bgm-island-tiki.mp3',
+  arcade: '/audio/bgm-arcade-awake.mp3',
+  groove: '/audio/bgm-tactical-groove.mp3',
+};
 
 const MUTE_STORAGE_KEY = 'naval_command_sound_muted';
 const SFX_VOL_STORAGE_KEY = 'naval_command_sfx_vol';
 const BGM_VOL_STORAGE_KEY = 'naval_command_bgm_vol';
-
-const BGM_SOURCES: Record<Exclude<BgmTrackId, 'none'>, string> = {
-  lobby: '/audio/bgm-lobby.mp3',
-  battle: '/audio/bgm-battle.mp3',
-};
+const BGM_CHOICE_STORAGE_KEY = 'naval_command_bgm_choice';
 
 class NavalSoundEngine {
   private ctx: AudioContext | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   private muted = false;
-  private sfxVolume = 0.75;
-  private bgmVolume = 0.35;
-  private currentBgmTrack: BgmTrackId = 'none';
-  private bgmElements: Partial<Record<Exclude<BgmTrackId, 'none'>, HTMLAudioElement>> = {};
+  private sfxVolume = 0.8;
+  private bgmVolume = 0.4;
+  private currentScene: BgmScene = 'lobby';
+  private bgmChoice: BgmChoiceId = 'auto';
+  private bgmElements: Partial<Record<ConcreteTrackId, HTMLAudioElement>> = {};
   private unlockBound = false;
   private userUnlocked = false;
   private listeners = new Set<() => void>();
 
   constructor() {
     this.muted = this.readStoredMute();
-    this.sfxVolume = this.readStoredNumber(SFX_VOL_STORAGE_KEY, 0.75);
-    this.bgmVolume = this.readStoredNumber(BGM_VOL_STORAGE_KEY, 0.35);
+    this.sfxVolume = this.readStoredNumber(SFX_VOL_STORAGE_KEY, 0.8);
+    this.bgmVolume = this.readStoredNumber(BGM_VOL_STORAGE_KEY, 0.4);
+    this.bgmChoice = this.readStoredBgmChoice();
     this.bindAutoplayUnlock();
   }
 
@@ -56,9 +72,7 @@ class NavalSoundEngine {
   }
 
   private notify(): void {
-    for (const fn of this.listeners) {
-      fn();
-    }
+    for (const fn of this.listeners) fn();
   }
 
   private readStoredMute(): boolean {
@@ -68,6 +82,17 @@ class NavalSoundEngine {
     } catch {
       return false;
     }
+  }
+
+  private readStoredBgmChoice(): BgmChoiceId {
+    if (typeof window === 'undefined') return 'auto';
+    try {
+      const val = window.localStorage.getItem(BGM_CHOICE_STORAGE_KEY) as BgmChoiceId | null;
+      if (val && BGM_TRACK_LIST.some((t) => t.id === val)) return val;
+    } catch {
+      // ignore
+    }
+    return 'auto';
   }
 
   private readStoredNumber(key: string, fallback: number): number {
@@ -88,7 +113,7 @@ class NavalSoundEngine {
     try {
       window.localStorage.setItem(key, val);
     } catch {
-      // Ignore storage quota or privacy mode errors
+      // ignore
     }
   }
 
@@ -113,11 +138,47 @@ class NavalSoundEngine {
     window.addEventListener('keydown', unlock, { passive: true });
   }
 
-  private getOrCreateBgmElement(track: Exclude<BgmTrackId, 'none'>): HTMLAudioElement | null {
+  private getContext(): AudioContext | null {
+    if (typeof window === 'undefined') return null;
+    if (this.ctx) return this.ctx;
+
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return null;
+
+    try {
+      this.ctx = new AudioCtx();
+      return this.ctx;
+    } catch {
+      return null;
+    }
+  }
+
+  private getNoiseBuffer(ctx: AudioContext): AudioBuffer {
+    if (this.noiseBuffer && this.noiseBuffer.sampleRate === ctx.sampleRate) {
+      return this.noiseBuffer;
+    }
+    const length = Math.floor(ctx.sampleRate * 1.2);
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    this.noiseBuffer = buffer;
+    return buffer;
+  }
+
+  private resolveTargetTrack(): ConcreteTrackId {
+    if (this.bgmChoice !== 'auto') return this.bgmChoice;
+    return this.currentScene === 'lobby' ? 'harbor' : 'arcade';
+  }
+
+  private getOrCreateBgmElement(track: ConcreteTrackId): HTMLAudioElement | null {
     if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
     let el = this.bgmElements[track];
     if (!el) {
-      el = new Audio(BGM_SOURCES[track]);
+      el = new Audio(TRACK_FILES[track]);
       el.loop = true;
       el.preload = 'auto';
       el.volume = this.muted ? 0 : this.bgmVolume;
@@ -128,10 +189,12 @@ class NavalSoundEngine {
 
   private syncBgmPlayback(): void {
     if (typeof window === 'undefined') return;
-    const tracks: Array<Exclude<BgmTrackId, 'none'>> = ['lobby', 'battle'];
-    for (const key of tracks) {
-      const isTarget = this.currentBgmTrack === key;
-      const el = isTarget ? this.getOrCreateBgmElement(key) : this.bgmElements[key];
+    const activeTrack = this.resolveTargetTrack();
+    const allTracks: ConcreteTrackId[] = ['harbor', 'tiki', 'arcade', 'groove'];
+
+    for (const id of allTracks) {
+      const isTarget = id === activeTrack;
+      const el = isTarget ? this.getOrCreateBgmElement(id) : this.bgmElements[id];
       if (!el) continue;
 
       if (!isTarget || this.muted || this.bgmVolume <= 0.001) {
@@ -145,18 +208,29 @@ class NavalSoundEngine {
     }
   }
 
-  public setBgmTrack(track: BgmTrackId): void {
-    if (this.currentBgmTrack === track) {
-      this.syncBgmPlayback();
-      return;
-    }
-    this.currentBgmTrack = track;
+  public setBgmTrack(scene: BgmScene): void {
+    this.currentScene = scene;
     this.syncBgmPlayback();
     this.notify();
   }
 
-  public getBgmTrack(): BgmTrackId {
-    return this.currentBgmTrack;
+  public getBgmChoice(): BgmChoiceId {
+    return this.bgmChoice;
+  }
+
+  public setBgmChoice(choice: BgmChoiceId): void {
+    this.userUnlocked = true;
+    this.bgmChoice = choice;
+    this.writeStorage(BGM_CHOICE_STORAGE_KEY, choice);
+    this.syncBgmPlayback();
+    this.notify();
+  }
+
+  public cycleNextBgmTrack(): void {
+    const idx = BGM_TRACK_LIST.findIndex((t) => t.id === this.bgmChoice);
+    const next = BGM_TRACK_LIST[(idx + 1) % BGM_TRACK_LIST.length].id;
+    this.setBgmChoice(next);
+    this.play('click');
   }
 
   public getSfxVolume(): number {
@@ -179,6 +253,7 @@ class NavalSoundEngine {
   }
 
   public setBgmVolume(vol: number): void {
+    this.userUnlocked = true;
     this.bgmVolume = Math.max(0, Math.min(1, vol));
     this.writeStorage(BGM_VOL_STORAGE_KEY, this.bgmVolume.toFixed(2));
     if (this.bgmVolume > 0 && this.muted) {
@@ -187,39 +262,6 @@ class NavalSoundEngine {
     }
     this.syncBgmPlayback();
     this.notify();
-  }
-
-  private getContext(): AudioContext | null {
-    if (typeof window === 'undefined') return null;
-    if (this.ctx) return this.ctx;
-
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-
-    if (!AudioCtx) return null;
-
-    try {
-      this.ctx = new AudioCtx();
-      return this.ctx;
-    } catch {
-      return null;
-    }
-  }
-
-  private getNoiseBuffer(ctx: AudioContext): AudioBuffer {
-    if (this.noiseBuffer && this.noiseBuffer.sampleRate === ctx.sampleRate) {
-      return this.noiseBuffer;
-    }
-    const durationSeconds = 1.5;
-    const length = Math.floor(ctx.sampleRate * durationSeconds);
-    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < length; i++) {
-      data[i] = Math.random() * 2 - 1;
-    }
-    this.noiseBuffer = buffer;
-    return buffer;
   }
 
   public isMuted(): boolean {
@@ -236,19 +278,20 @@ class NavalSoundEngine {
   public toggleMute(): boolean {
     this.userUnlocked = true;
     this.setMuted(!this.muted);
-    if (!this.muted) {
-      this.play('click');
-    }
+    if (!this.muted) this.play('click');
     return this.muted;
   }
 
-  public play(sfx: SoundEffectId): void {
+  /**
+   * Plays playful arcade SFX. Optional comboCount (1..6+) scales pitch upward on consecutive hits!
+   */
+  public play(sfx: SoundEffectId, comboCount = 1): void {
     this.userUnlocked = true;
     this.syncBgmPlayback();
     if (this.muted || this.sfxVolume <= 0.001) return;
+
     const ctx = this.getContext();
     if (!ctx) return;
-
     if (ctx.state === 'suspended') {
       ctx.resume().catch(() => {});
     }
@@ -278,13 +321,16 @@ class NavalSoundEngine {
           this.synthTorpedoLaunch(ctx, now);
           break;
         case 'hit_explosion':
-          this.synthHitExplosion(ctx, now);
+          this.synthHitExplosion(ctx, now, comboCount);
           break;
         case 'armor_clang':
           this.synthArmorClang(ctx, now);
           break;
         case 'water_splash':
           this.synthWaterSplash(ctx, now);
+          break;
+        case 'rock_bonk':
+          this.synthRockBonk(ctx, now);
           break;
         case 'ship_sunk':
           this.synthShipSunk(ctx, now);
@@ -299,7 +345,7 @@ class NavalSoundEngine {
           this.synthSonarPing(ctx, now);
           break;
         case 'napalm_burn':
-          this.synthNapalmBurn(ctx, now);
+          this.synthNapalmBurn(ctx, now, comboCount);
           break;
         case 'victory':
           this.synthVictory(ctx, now);
@@ -312,7 +358,7 @@ class NavalSoundEngine {
           break;
       }
     } catch {
-      // Never break UI execution if audio hardware glitches
+      // ignore hardware audio errors
     }
   }
 
@@ -331,10 +377,10 @@ class NavalSoundEngine {
     const osc = ctx.createOscillator();
     const gainNode = ctx.createGain();
     osc.type = opts.type;
-    osc.frequency.setValueAtTime(Math.max(10, opts.startFreq), opts.startTime);
+    osc.frequency.setValueAtTime(Math.max(15, opts.startFreq), opts.startTime);
     if (opts.endFreq !== undefined) {
       osc.frequency.exponentialRampToValueAtTime(
-        Math.max(10, opts.endFreq),
+        Math.max(15, opts.endFreq),
         opts.startTime + opts.duration
       );
     }
@@ -351,7 +397,7 @@ class NavalSoundEngine {
     osc.stop(opts.startTime + opts.duration + 0.02);
   }
 
-  private playFilteredNoise(
+  private playNoise(
     ctx: AudioContext,
     opts: {
       filterType: BiquadFilterType;
@@ -376,9 +422,7 @@ class NavalSoundEngine {
         opts.startTime + opts.duration
       );
     }
-    if (opts.q !== undefined) {
-      filter.Q.setValueAtTime(opts.q, opts.startTime);
-    }
+    if (opts.q !== undefined) filter.Q.setValueAtTime(opts.q, opts.startTime);
 
     const gainNode = ctx.createGain();
     const attack = opts.attack ?? 0.006;
@@ -390,431 +434,438 @@ class NavalSoundEngine {
     src.connect(filter);
     filter.connect(gainNode);
     gainNode.connect(ctx.destination);
-
     src.start(opts.startTime);
     src.stop(opts.startTime + opts.duration + 0.02);
   }
 
+  // Bubbly marimba UI pop
   private synthClick(ctx: AudioContext, now: number): void {
     this.playTone(ctx, {
-      type: 'triangle',
-      startFreq: 1150,
-      endFreq: 620,
-      startTime: now,
-      duration: 0.045,
-      gain: 0.14,
-      attack: 0.002,
-    });
-  }
-
-  private synthPlace(ctx: AudioContext, now: number): void {
-    // Hull lock thump + mechanical latch
-    this.playTone(ctx, {
       type: 'sine',
-      startFreq: 165,
-      endFreq: 68,
+      startFreq: 660,
+      endFreq: 990,
       startTime: now,
-      duration: 0.13,
-      gain: 0.28,
-      attack: 0.004,
-    });
-    this.playTone(ctx, {
-      type: 'triangle',
-      startFreq: 480,
-      endFreq: 720,
-      startTime: now + 0.03,
-      duration: 0.06,
-      gain: 0.14,
+      duration: 0.055,
+      gain: 0.16,
       attack: 0.003,
     });
   }
 
+  // Bouncy two-note snap-in chord (C5 -> G5)
+  private synthPlace(ctx: AudioContext, now: number): void {
+    this.playTone(ctx, {
+      type: 'triangle',
+      startFreq: 523.25,
+      endFreq: 587.33,
+      startTime: now,
+      duration: 0.07,
+      gain: 0.2,
+    });
+    this.playTone(ctx, {
+      type: 'triangle',
+      startFreq: 783.99,
+      endFreq: 1046.5,
+      startTime: now + 0.045,
+      duration: 0.09,
+      gain: 0.2,
+    });
+  }
+
+  // Playful upward swish-blip
   private synthRotate(ctx: AudioContext, now: number): void {
     this.playTone(ctx, {
       type: 'sine',
-      startFreq: 340,
-      endFreq: 590,
+      startFreq: 480,
+      endFreq: 860,
       startTime: now,
       duration: 0.075,
-      gain: 0.15,
-      attack: 0.004,
+      gain: 0.16,
     });
   }
 
+  // Quirky cartoon "uh-uh" buzz
   private synthError(ctx: AudioContext, now: number): void {
     this.playTone(ctx, {
       type: 'sawtooth',
-      startFreq: 195,
-      endFreq: 155,
+      startFreq: 250,
+      endFreq: 190,
       startTime: now,
       duration: 0.09,
-      gain: 0.16,
+      gain: 0.14,
     });
     this.playTone(ctx, {
       type: 'sawtooth',
-      startFreq: 155,
-      endFreq: 118,
-      startTime: now + 0.1,
+      startFreq: 190,
+      endFreq: 145,
+      startTime: now + 0.095,
       duration: 0.12,
-      gain: 0.18,
+      gain: 0.14,
     });
   }
 
+  // Cheerful "Anchors Aweigh!" 4-note fanfare
   private synthReady(ctx: AudioContext, now: number): void {
     const notes = [523.25, 659.25, 783.99, 1046.5];
-    notes.forEach((freq, idx) => {
+    notes.forEach((freq, i) => {
       this.playTone(ctx, {
         type: 'triangle',
         startFreq: freq,
-        startTime: now + idx * 0.065,
-        duration: 0.22,
-        gain: 0.18,
-        attack: 0.005,
+        startTime: now + i * 0.065,
+        duration: i === 3 ? 0.22 : 0.09,
+        gain: 0.2,
       });
     });
   }
 
+  // Arcade cannon *POP-THOOMP* + playful whistle arc!
   private synthCannonFire(ctx: AudioContext, now: number): void {
-    // 127mm Naval Deck Gun: sharp muzzle crack + sub punch
     this.playTone(ctx, {
       type: 'sine',
-      startFreq: 145,
-      endFreq: 36,
+      startFreq: 240,
+      endFreq: 55,
       startTime: now,
-      duration: 0.28,
-      gain: 0.38,
-      attack: 0.002,
-    });
-    this.playFilteredNoise(ctx, {
-      filterType: 'lowpass',
-      startCutoff: 2400,
-      endCutoff: 240,
-      startTime: now,
-      duration: 0.34,
+      duration: 0.18,
       gain: 0.32,
       attack: 0.003,
     });
-  }
-
-  private synthTorpedoLaunch(ctx: AudioContext, now: number): void {
-    // Compressed air tube hiss + underwater hydro-propeller sweep
-    this.playFilteredNoise(ctx, {
-      filterType: 'bandpass',
-      startCutoff: 1600,
-      endCutoff: 380,
-      q: 3.5,
-      startTime: now,
-      duration: 0.48,
-      gain: 0.26,
-      attack: 0.015,
-    });
-    this.playTone(ctx, {
-      type: 'sine',
-      startFreq: 280,
-      endFreq: 85,
-      startTime: now + 0.02,
-      duration: 0.45,
-      gain: 0.24,
-      attack: 0.02,
-    });
-  }
-
-  private synthHitExplosion(ctx: AudioContext, now: number): void {
-    // Heavy sub-bass detonation + crunchy hull blast
-    this.playTone(ctx, {
-      type: 'sine',
-      startFreq: 118,
-      endFreq: 26,
-      startTime: now,
-      duration: 0.52,
-      gain: 0.45,
-      attack: 0.003,
-    });
-    this.playTone(ctx, {
-      type: 'sawtooth',
-      startFreq: 88,
-      endFreq: 30,
-      startTime: now,
-      duration: 0.35,
-      gain: 0.22,
-      attack: 0.004,
-    });
-    this.playFilteredNoise(ctx, {
+    this.playNoise(ctx, {
       filterType: 'lowpass',
-      startCutoff: 1900,
-      endCutoff: 140,
+      startCutoff: 1400,
+      endCutoff: 240,
       startTime: now,
-      duration: 0.58,
-      gain: 0.38,
-      attack: 0.004,
+      duration: 0.14,
+      gain: 0.2,
+    });
+    // Cute shell whistle arc
+    this.playTone(ctx, {
+      type: 'sine',
+      startFreq: 920,
+      endFreq: 480,
+      startTime: now + 0.03,
+      duration: 0.11,
+      gain: 0.1,
     });
   }
 
-  private synthArmorClang(ctx: AudioContext, now: number): void {
-    // Heavy 2-HP Armored Citadel steel clang + resonant metallic overtones
-    const partials = [780, 1215, 1890, 2640];
-    partials.forEach((freq, idx) => {
+  // Submarine bubbly *BLOOP-ZING* launch
+  private synthTorpedoLaunch(ctx: AudioContext, now: number): void {
+    const bubbles = [360, 520, 740, 980];
+    bubbles.forEach((f, i) => {
       this.playTone(ctx, {
-        type: idx % 2 === 0 ? 'triangle' : 'square',
-        startFreq: freq,
-        endFreq: freq * 0.96,
-        startTime: now,
-        duration: 0.38 - idx * 0.05,
-        gain: 0.16 / (idx * 0.55 + 1),
-        attack: 0.001,
+        type: 'sine',
+        startFreq: f,
+        endFreq: f * 1.25,
+        startTime: now + i * 0.035,
+        duration: 0.06,
+        gain: 0.16,
       });
     });
-    this.playFilteredNoise(ctx, {
+    this.playNoise(ctx, {
       filterType: 'bandpass',
-      startCutoff: 2800,
-      endCutoff: 950,
-      q: 4,
-      startTime: now,
-      duration: 0.18,
-      gain: 0.24,
-      attack: 0.002,
+      startCutoff: 500,
+      endCutoff: 1800,
+      q: 3,
+      startTime: now + 0.03,
+      duration: 0.22,
+      gain: 0.18,
     });
   }
 
-  private synthWaterSplash(ctx: AudioContext, now: number): void {
-    // Plunge thud + rising/settling water plume
+  // Juicy Arcade Hit + Rising Musical Combo Chime!
+  private synthHitExplosion(ctx: AudioContext, now: number, comboCount = 1): void {
+    // Crisp bass boom
     this.playTone(ctx, {
-      type: 'sine',
+      type: 'triangle',
       startFreq: 190,
-      endFreq: 75,
+      endFreq: 42,
       startTime: now,
-      duration: 0.11,
-      gain: 0.16,
-      attack: 0.004,
-    });
-    this.playFilteredNoise(ctx, {
-      filterType: 'bandpass',
-      startCutoff: 950,
-      endCutoff: 360,
-      q: 1.8,
-      startTime: now + 0.02,
-      duration: 0.42,
-      gain: 0.24,
-      attack: 0.025,
-    });
-  }
-
-  private synthShipSunk(ctx: AudioContext, now: number): void {
-    // Double catastrophic bulkhead blast + deep metallic hull groan
-    this.synthHitExplosion(ctx, now);
-    this.playTone(ctx, {
-      type: 'sawtooth',
-      startFreq: 132,
-      endFreq: 34,
-      startTime: now + 0.18,
-      duration: 0.78,
-      gain: 0.25,
-      attack: 0.03,
-    });
-    this.playFilteredNoise(ctx, {
-      filterType: 'lowpass',
-      startCutoff: 1200,
-      endCutoff: 95,
-      startTime: now + 0.2,
-      duration: 0.75,
+      duration: 0.28,
       gain: 0.34,
-      attack: 0.02,
+      attack: 0.003,
     });
+    this.playNoise(ctx, {
+      filterType: 'lowpass',
+      startCutoff: 2200,
+      endCutoff: 220,
+      startTime: now,
+      duration: 0.25,
+      gain: 0.24,
+    });
+
+    // Musical pitch escalation per consecutive hit in the streak (semitone / scale climb!)
+    const scaleMultipliers = [1, 1.122, 1.26, 1.498, 1.682, 2.0];
+    const mult = scaleMultipliers[Math.min(scaleMultipliers.length - 1, Math.max(0, comboCount - 1))];
+
+    this.playTone(ctx, {
+      type: 'triangle',
+      startFreq: 587.33 * mult,
+      startTime: now + 0.04,
+      duration: 0.11,
+      gain: 0.22,
+    });
+    this.playTone(ctx, {
+      type: 'triangle',
+      startFreq: 880 * mult,
+      startTime: now + 0.11,
+      duration: 0.2,
+      gain: 0.24,
+    });
+
+    if (comboCount >= 3) {
+      // Bonus sparkle note on 3x+ streak!
+      this.playTone(ctx, {
+        type: 'sine',
+        startFreq: 1174.66 * mult,
+        startTime: now + 0.18,
+        duration: 0.22,
+        gain: 0.2,
+      });
+    }
   }
 
-  private synthMineBlast(ctx: AudioContext, now: number): void {
-    // Urgent proximity mine alarm sweep -> massive underwater shockwave
+  // Bouncy metallic shield *TING-DONG!* + combo sparkle
+  private synthArmorClang(ctx: AudioContext, now: number): void {
     this.playTone(ctx, {
       type: 'square',
-      startFreq: 1480,
-      endFreq: 920,
+      startFreq: 1046.5,
+      endFreq: 987.77,
       startTime: now,
-      duration: 0.065,
+      duration: 0.14,
+      gain: 0.14,
+      attack: 0.002,
+    });
+    this.playTone(ctx, {
+      type: 'sine',
+      startFreq: 1567.98,
+      endFreq: 2093,
+      startTime: now + 0.05,
+      duration: 0.22,
       gain: 0.2,
       attack: 0.002,
     });
-    this.playTone(ctx, {
-      type: 'square',
-      startFreq: 1620,
-      endFreq: 980,
-      startTime: now + 0.07,
-      duration: 0.065,
-      gain: 0.22,
-      attack: 0.002,
-    });
-    this.playTone(ctx, {
-      type: 'sine',
-      startFreq: 105,
-      endFreq: 22,
-      startTime: now + 0.14,
-      duration: 0.62,
-      gain: 0.48,
-      attack: 0.003,
-    });
-    this.playFilteredNoise(ctx, {
-      filterType: 'lowpass',
-      startCutoff: 2200,
-      endCutoff: 110,
-      startTime: now + 0.14,
-      duration: 0.64,
-      gain: 0.4,
-      attack: 0.003,
-    });
   }
 
-  private synthCratePickup(ctx: AudioContext, now: number): void {
-    // Rising supply crate chime
-    const arp = [587.33, 783.99, 987.77, 1174.66];
-    arp.forEach((freq, idx) => {
+  // Playful cartoon "BÕM! blub-blub-blub" water splash!
+  private synthWaterSplash(ctx: AudioContext, now: number): void {
+    // Plop drop
+    this.playTone(ctx, {
+      type: 'sine',
+      startFreq: 420,
+      endFreq: 135,
+      startTime: now,
+      duration: 0.11,
+      gain: 0.22,
+      attack: 0.003,
+    });
+    // Rising cute water bubbles!
+    const bloops = [330, 490, 680];
+    bloops.forEach((f, idx) => {
       this.playTone(ctx, {
-        type: 'triangle',
-        startFreq: freq,
-        startTime: now + idx * 0.055,
-        duration: 0.24,
-        gain: 0.18,
-        attack: 0.004,
+        type: 'sine',
+        startFreq: f,
+        endFreq: f * 1.38,
+        startTime: now + 0.08 + idx * 0.05,
+        duration: 0.065,
+        gain: 0.16,
+        attack: 0.003,
       });
     });
   }
 
-  private synthSonarPing(ctx: AudioContext, now: number): void {
-    // High-Q resonant submarine sonar ping + distant underwater echo
+  // Funny hollow rock "CỐC! pew-twang" when hitting a Hidden Submerged Reef!
+  private synthRockBonk(ctx: AudioContext, now: number): void {
+    // Hollow stone knock
     this.playTone(ctx, {
-      type: 'sine',
-      startFreq: 1360,
-      endFreq: 1345,
+      type: 'triangle',
+      startFreq: 310,
+      endFreq: 140,
       startTime: now,
-      duration: 0.45,
+      duration: 0.09,
       gain: 0.28,
-      attack: 0.003,
+      attack: 0.002,
     });
+    // Cartoon ricochet twang!
     this.playTone(ctx, {
       type: 'sine',
-      startFreq: 2720,
-      endFreq: 2690,
-      startTime: now,
-      duration: 0.22,
-      gain: 0.08,
+      startFreq: 980,
+      endFreq: 440,
+      startTime: now + 0.045,
+      duration: 0.16,
+      gain: 0.18,
       attack: 0.003,
-    });
-    // Echo reflection
-    this.playTone(ctx, {
-      type: 'sine',
-      startFreq: 1350,
-      endFreq: 1335,
-      startTime: now + 0.28,
-      duration: 0.48,
-      gain: 0.11,
-      attack: 0.006,
     });
   }
 
-  private synthNapalmBurn(ctx: AudioContext, now: number): void {
-    // Thermite whoosh + crackling fire swell
-    this.playFilteredNoise(ctx, {
-      filterType: 'bandpass',
-      startCutoff: 420,
-      endCutoff: 1450,
-      q: 1.4,
-      startTime: now,
-      duration: 0.56,
-      gain: 0.3,
-      attack: 0.03,
-    });
-    this.playFilteredNoise(ctx, {
-      filterType: 'highpass',
-      startCutoff: 2400,
-      endCutoff: 3600,
-      startTime: now + 0.05,
-      duration: 0.5,
-      gain: 0.14,
-      attack: 0.02,
-    });
+  // Celebratory 5-note Arcade Fanfare + Deep Boom on sinking an enemy ship!
+  private synthShipSunk(ctx: AudioContext, now: number): void {
     this.playTone(ctx, {
-      type: 'sawtooth',
-      startFreq: 150,
-      endFreq: 65,
+      type: 'triangle',
+      startFreq: 160,
+      endFreq: 38,
       startTime: now,
       duration: 0.4,
-      gain: 0.18,
-      attack: 0.015,
+      gain: 0.34,
     });
-  }
-
-  private synthVictory(ctx: AudioContext, now: number): void {
     const fanfare = [
-      { freq: 392.0, delay: 0, dur: 0.16 },
-      { freq: 523.25, delay: 0.14, dur: 0.16 },
-      { freq: 659.25, delay: 0.28, dur: 0.18 },
-      { freq: 783.99, delay: 0.44, dur: 0.24 },
-      { freq: 1046.5, delay: 0.64, dur: 0.65 },
+      { f: 523.25, t: 0.06, d: 0.09 },
+      { f: 659.25, t: 0.14, d: 0.09 },
+      { f: 783.99, t: 0.22, d: 0.09 },
+      { f: 1046.5, t: 0.31, d: 0.13 },
+      { f: 783.99, t: 0.43, d: 0.08 },
+      { f: 1046.5, t: 0.51, d: 0.32 },
     ];
     for (const n of fanfare) {
       this.playTone(ctx, {
         type: 'triangle',
-        startFreq: n.freq,
-        startTime: now + n.delay,
-        duration: n.dur,
-        gain: 0.22,
-        attack: 0.008,
+        startFreq: n.f,
+        startTime: now + n.t,
+        duration: n.d,
+        gain: 0.24,
       });
+    }
+  }
+
+  // Comical "WEE-OO WEE-OO KABOOM!" Sea Mine trap!
+  private synthMineBlast(ctx: AudioContext, now: number): void {
+    this.playTone(ctx, {
+      type: 'sawtooth',
+      startFreq: 880,
+      endFreq: 440,
+      startTime: now,
+      duration: 0.12,
+      gain: 0.18,
+    });
+    this.playTone(ctx, {
+      type: 'sawtooth',
+      startFreq: 880,
+      endFreq: 320,
+      startTime: now + 0.12,
+      duration: 0.14,
+      gain: 0.18,
+    });
+    this.playTone(ctx, {
+      type: 'triangle',
+      startFreq: 180,
+      endFreq: 35,
+      startTime: now + 0.22,
+      duration: 0.45,
+      gain: 0.36,
+    });
+    this.playNoise(ctx, {
+      filterType: 'lowpass',
+      startCutoff: 1800,
+      endCutoff: 160,
+      startTime: now + 0.22,
+      duration: 0.42,
+      gain: 0.28,
+    });
+  }
+
+  // Joyful RPG Treasure Chest Sparkle Arpeggio!
+  private synthCratePickup(ctx: AudioContext, now: number): void {
+    const notes = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.5];
+    notes.forEach((f, i) => {
       this.playTone(ctx, {
         type: 'sine',
-        startFreq: n.freq * 0.5,
-        startTime: now + n.delay,
-        duration: n.dur,
-        gain: 0.14,
-        attack: 0.01,
+        startFreq: f,
+        startTime: now + i * 0.05,
+        duration: i === notes.length - 1 ? 0.28 : 0.1,
+        gain: 0.22,
+        attack: 0.003,
       });
-    }
+    });
   }
 
-  private synthDefeat(ctx: AudioContext, now: number): void {
-    const motif = [
-      { freq: 440.0, delay: 0, dur: 0.26 },
-      { freq: 392.0, delay: 0.24, dur: 0.26 },
-      { freq: 349.23, delay: 0.48, dur: 0.28 },
-      { freq: 261.63, delay: 0.74, dur: 0.65 },
-    ];
-    for (const n of motif) {
-      this.playTone(ctx, {
-        type: 'sawtooth',
-        startFreq: n.freq,
-        endFreq: n.freq * 0.97,
-        startTime: now + n.delay,
-        duration: n.dur,
-        gain: 0.14,
-        attack: 0.015,
-      });
-    }
-  }
-
-  private synthRadioBeep(ctx: AudioContext, now: number): void {
-    // VHF PTT squelch + crisp dual pip
-    this.playFilteredNoise(ctx, {
-      filterType: 'bandpass',
-      startCutoff: 2200,
-      q: 2.5,
+  // Bright crystal submarine Sonar Ping + harmonic fifth echo
+  private synthSonarPing(ctx: AudioContext, now: number): void {
+    this.playTone(ctx, {
+      type: 'sine',
+      startFreq: 1174.66,
       startTime: now,
-      duration: 0.035,
-      gain: 0.12,
-      attack: 0.002,
+      duration: 0.26,
+      gain: 0.22,
+      attack: 0.003,
     });
     this.playTone(ctx, {
       type: 'sine',
-      startFreq: 1580,
-      startTime: now + 0.03,
-      duration: 0.05,
+      startFreq: 1760,
+      startTime: now + 0.14,
+      duration: 0.3,
       gain: 0.14,
-      attack: 0.002,
+      attack: 0.004,
+    });
+  }
+
+  // Spicy fire whoosh + hit chime
+  private synthNapalmBurn(ctx: AudioContext, now: number, comboCount = 1): void {
+    this.synthHitExplosion(ctx, now, comboCount);
+    this.playNoise(ctx, {
+      filterType: 'bandpass',
+      startCutoff: 900,
+      endCutoff: 2400,
+      q: 2,
+      startTime: now + 0.06,
+      duration: 0.32,
+      gain: 0.2,
+    });
+  }
+
+  // Joyful Arcade Victory Jingle!
+  private synthVictory(ctx: AudioContext, now: number): void {
+    const melody = [
+      { f: 523.25, t: 0.0, d: 0.11 },
+      { f: 659.25, t: 0.11, d: 0.11 },
+      { f: 783.99, t: 0.22, d: 0.11 },
+      { f: 1046.5, t: 0.34, d: 0.22 },
+      { f: 783.99, t: 0.56, d: 0.11 },
+      { f: 1046.5, t: 0.68, d: 0.45 },
+    ];
+    for (const m of melody) {
+      this.playTone(ctx, {
+        type: 'triangle',
+        startFreq: m.f,
+        startTime: now + m.t,
+        duration: m.d,
+        gain: 0.26,
+      });
+    }
+  }
+
+  // Light-hearted playful cartoon "wah-wah-waaah" defeat melody
+  private synthDefeat(ctx: AudioContext, now: number): void {
+    const notes = [
+      { f: 392.0, e: 380, t: 0.0, d: 0.2 },
+      { f: 369.99, e: 358, t: 0.22, d: 0.2 },
+      { f: 349.23, e: 338, t: 0.44, d: 0.2 },
+      { f: 329.63, e: 270, t: 0.66, d: 0.5 },
+    ];
+    for (const n of notes) {
+      this.playTone(ctx, {
+        type: 'triangle',
+        startFreq: n.f,
+        endFreq: n.e,
+        startTime: now + n.t,
+        duration: n.d,
+        gain: 0.22,
+      });
+    }
+  }
+
+  // Friendly upbeat chirp
+  private synthRadioBeep(ctx: AudioContext, now: number): void {
+    this.playTone(ctx, {
+      type: 'sine',
+      startFreq: 880,
+      startTime: now,
+      duration: 0.055,
+      gain: 0.16,
     });
     this.playTone(ctx, {
       type: 'sine',
-      startFreq: 1920,
-      startTime: now + 0.09,
-      duration: 0.06,
-      gain: 0.14,
-      attack: 0.002,
+      startFreq: 1174.66,
+      startTime: now + 0.06,
+      duration: 0.08,
+      gain: 0.16,
     });
   }
 }

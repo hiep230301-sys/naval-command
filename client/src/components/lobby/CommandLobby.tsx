@@ -558,9 +558,9 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
                   </p>
                 </div>
                 <div className="p-3 rounded-xl bg-navy-950 border border-navy-800 space-y-1">
-                  <div className="font-semibold text-white">Đá ngầm & Thuỷ lôi bẫy</div>
+                  <div className="font-semibold text-white">Đá ngầm ẩn & Thuỷ lôi bẫy</div>
                   <p className="text-slate-400 leading-relaxed">
-                    Đá ngầm chặn đường Ngư lôi. Nếu bắn trúng Thuỷ lôi do địch gài, bạn mất ngay lượt hiện tại và bị lộ 1 ô chưa mở trên bàn cờ nhà.
+                    Đá ngầm bên biển địch chìm ẩn dưới nước — chỉ lộ diện khi đạn hoặc Ngư lôi đâm trúng! Nếu trúng Thuỷ lôi địch, bạn mất lượt ngay và lộ 1 ô sân nhà.
                   </p>
                 </div>
               </div>

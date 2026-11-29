@@ -45,8 +45,8 @@ function setupTwoPlayerBattle(configOverrides: Partial<RoomConfig> = {}, seed = 
   expect(room.phase).toBe('placement');
 
   const preset = room.getPreset();
-  const p0Fleet = generateRandomFleetPlacement(preset, room.islands, rng, true);
-  const p1Fleet = generateRandomFleetPlacement(preset, room.islands, rng, true);
+  const p0Fleet = generateRandomFleetPlacement(preset, room.players[0]!.islands, rng, true);
+  const p1Fleet = generateRandomFleetPlacement(preset, room.players[1]!.islands, rng, true);
 
   expect(room.submitPlacement(0, p0Fleet).ok).toBe(true);
   expect(room.submitPlacement(1, p1Fleet).ok).toBe(true);
@@ -64,7 +64,7 @@ describe('GameRoom & TacticalAiBot Authoritative Engine', () => {
       const p = room.players[slot]!;
       expect(p.hiddenCrates.length).toBe(preset.hiddenCrateCount);
 
-      const forbidden = new Set<string>(room.islands.map(coordKey));
+      const forbidden = new Set<string>(p.islands.map(coordKey));
       for (const s of p.ships) {
         for (const c of s.cells) forbidden.add(coordKey(c.coord));
       }
@@ -152,8 +152,8 @@ describe('GameRoom & TacticalAiBot Authoritative Engine', () => {
     expect(patrol.cells[0].hp).toBe(0);
     expect(patrol.cells[1].hp).toBe(1);
 
-    // Find 2 empty water cells (not ship, not mine, not island) to miss and end P0's turn
-    const occupied = new Set<string>(room.islands.map(coordKey));
+    // Find 2 empty water cells (not ship, not mine, not defender's hidden island) to miss and end P0's turn
+    const occupied = new Set<string>(p1.islands.map(coordKey));
     for (const s of p1.ships) for (const c of s.cells) occupied.add(coordKey(c.coord));
     for (const m of p1.mines) occupied.add(coordKey(m.coord));
 
@@ -239,5 +239,24 @@ describe('GameRoom & TacticalAiBot Authoritative Engine', () => {
     expect(room.winnerSlot === 0 || room.winnerSlot === 1).toBe(true);
     expect(room.winReason).toBe('elimination');
     expect(room.getClientStateForSlot(0).revealedEnemyShipsAtEnd?.length).toBe(MAP_PRESETS['12x12'].fleet.length);
+  });
+
+  it('keeps enemy reefs hidden underwater initially and reveals them when shot or hit by a torpedo', () => {
+    const room = setupTwoPlayerBattle({ mapSize: '12x12' }, 314);
+    const clientView0 = room.getClientStateForSlot(0);
+
+    // Zero enemy reefs should be visible on targetGrid at battle start!
+    const visibleIslandsInitially = clientView0.targetGrid.flat().filter((st) => st === 'island').length;
+    expect(visibleIslandsInitially).toBe(0);
+
+    // Shooting an enemy hidden reef reveals 'island'
+    const enemyReef = room.players[1]!.islands[0];
+    const shotRes = room.fireShot(0, { weaponId: 'standard', target: enemyReef });
+    expect(shotRes.ok).toBe(true);
+    if (shotRes.ok) {
+      expect(shotRes.outcome.impactedCells[0]).toEqual({ coord: enemyReef, result: 'island' });
+      expect(shotRes.outcome.actionRefunded).toBe(false);
+    }
+    expect(room.getClientStateForSlot(0).targetGrid[enemyReef.r][enemyReef.c]).toBe('island');
   });
 });

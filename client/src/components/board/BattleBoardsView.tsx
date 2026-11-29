@@ -92,17 +92,29 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
     return map;
   }, [gameState.mySonarScans]);
 
+  const discoveredTargetReefs = useMemo(() => {
+    const list: Coord[] = [];
+    for (let r = 0; r < boardSize; r++) {
+      for (let c = 0; c < boardSize; c++) {
+        if (gameState.targetGrid[r]?.[c] === 'island') {
+          list.push({ r, c });
+        }
+      }
+    }
+    return list;
+  }, [boardSize, gameState.targetGrid]);
+
   const previewSet = useMemo(() => {
     if (!isMyTurn || !hoverCoord) return new Set<string>();
     const pts = getWeaponPreviewCells(
       selectedWeapon,
       hoverCoord,
       boardSize,
-      gameState.islands,
+      discoveredTargetReefs,
       torpedoDirection
     );
     return new Set(pts.map(coordKey));
-  }, [isMyTurn, hoverCoord, selectedWeapon, boardSize, gameState.islands, torpedoDirection]);
+  }, [isMyTurn, hoverCoord, selectedWeapon, boardSize, discoveredTargetReefs, torpedoDirection]);
 
   const sonarZoneSet = useMemo(() => {
     const set = new Set<string>();
@@ -392,7 +404,7 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
               <SeaMineIcon className="w-3 h-3 text-orange-300" /> Thuỷ lôi
             </span>
             <span className="inline-flex items-center gap-1">
-              <ReefRockIcon className="w-3 h-3 text-slate-400" /> Đá ngầm
+              <ReefRockIcon className="w-3 h-3 text-slate-400" /> Đá ngầm lộ diện (ẩn lúc đầu)
             </span>
           </div>
         </div>

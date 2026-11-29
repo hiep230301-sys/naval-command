@@ -64,6 +64,7 @@ export interface InternalPlayerState {
   isAi: boolean;
   ready: boolean;
   rematchRequested: boolean;
+  islands: Coord[];
   ships: OwnShipState[];
   mines: Array<{ coord: Coord; triggered: boolean }>;
   hiddenCrates: HiddenSalvageCrate[];
@@ -169,8 +170,9 @@ export class GameRoom {
       this.phase = 'lobby_waiting';
       const preset = this.getPreset();
       this.islands = generateIslands(preset.boardSize, preset.islandCount, this.rng);
+      hostPlayer.islands = this.islands.map((pt) => ({ ...pt }));
       this.resetPlayerBoardState(hostPlayer);
-      this.appendLog('info', `Phòng ${this.roomCode} đã khởi tạo. Đang chờ Đô đốc thứ hai tham chiến...`, 0);
+      this.appendLog('info', `Phòng ${this.roomCode} đã khởi tạo. Đang chờ người chơi thứ hai...`, 0);
     }
   }
 
@@ -195,14 +197,9 @@ export class GameRoom {
     return Array.from({ length: size }, () => Array<OwnCellOverlayStatus>(size).fill('none'));
   }
 
-  private createInitialTargetGrid(size: number, islands: Coord[]): TargetCellStatus[][] {
-    const grid = Array.from({ length: size }, () => Array<TargetCellStatus>(size).fill('unknown'));
-    for (const isl of islands) {
-      if (inBounds(isl, size)) {
-        grid[isl.r][isl.c] = 'island';
-      }
-    }
-    return grid;
+  private createInitialTargetGrid(size: number): TargetCellStatus[][] {
+    // Enemy reefs are submerged/hidden ('unknown') until hit by a shot or torpedo!
+    return Array.from({ length: size }, () => Array<TargetCellStatus>(size).fill('unknown'));
   }
 
   private createEmptyPlayer(params: {
@@ -223,12 +220,13 @@ export class GameRoom {
       isAi: params.isAi,
       ready: false,
       rematchRequested: false,
+      islands: generateIslands(preset.boardSize, preset.islandCount, this.rng),
       ships: [],
       mines: [],
       hiddenCrates: [],
       activeAirdrops: [],
       myBoardHits: this.createEmptyBoardHits(preset.boardSize),
-      targetGrid: this.createInitialTargetGrid(preset.boardSize, this.islands),
+      targetGrid: this.createInitialTargetGrid(preset.boardSize),
       weapons: { ...preset.startingWeapons },
       sonarScans: [],
       enemySunkShips: [],
@@ -256,7 +254,7 @@ export class GameRoom {
     player.hiddenCrates = [];
     player.activeAirdrops = [];
     player.myBoardHits = this.createEmptyBoardHits(preset.boardSize);
-    player.targetGrid = this.createInitialTargetGrid(preset.boardSize, this.islands);
+    player.targetGrid = this.createInitialTargetGrid(preset.boardSize);
     player.weapons = { ...preset.startingWeapons };
     player.sonarScans = [];
     player.enemySunkShips = [];
@@ -352,6 +350,7 @@ export class GameRoom {
       this.phase = 'lobby_waiting';
       const preset = this.getPreset();
       this.islands = generateIslands(preset.boardSize, preset.islandCount, this.rng);
+      this.players[0].islands = this.islands.map((pt) => ({ ...pt }));
       this.resetPlayerBoardState(this.players[0]);
       this.appendLog('info', 'Đã chuyển sang chế độ 2 người chơi trực tuyến. Đang chờ đối thủ...', 0);
       return { ok: true };
@@ -367,6 +366,7 @@ export class GameRoom {
       } else {
         const preset = this.getPreset();
         this.islands = generateIslands(preset.boardSize, preset.islandCount, this.rng);
+        this.players[0].islands = this.islands.map((pt) => ({ ...pt }));
         this.resetPlayerBoardState(this.players[0]);
       }
       return { ok: true };
@@ -398,16 +398,18 @@ export class GameRoom {
     this.pendingSymmetricAirdropForSlot = null;
     this.battleLog = [];
 
-    this.islands = generateIslands(preset.boardSize, preset.islandCount, this.rng);
-
+    this.players[0].islands = generateIslands(preset.boardSize, preset.islandCount, this.rng);
+    this.islands = this.players[0].islands;
     this.resetPlayerBoardState(this.players[0]);
+
     if (this.players[1]) {
+      this.players[1].islands = generateIslands(preset.boardSize, preset.islandCount, this.rng);
       this.resetPlayerBoardState(this.players[1]);
     }
 
     this.appendLog(
       'info',
-      `Bản đồ ${preset.label} đã sẵn sàng (${preset.islandCount} đảo đá). Hãy bố trí hạm đội & thuỷ lôi!`
+      `Bản đồ ${preset.label} sẵn sàng (${preset.islandCount} đá ngầm ẩn dưới biển đối phương). Hãy bố trí hạm đội & thuỷ lôi!`
     );
 
     if (this.players[1]?.isAi) {
@@ -418,7 +420,7 @@ export class GameRoom {
   private deployAiFleet(aiPlayer: InternalPlayerState): void {
     const preset = this.getPreset();
     const preferSpaced = this.config.aiDifficulty === 'hard' || this.config.aiDifficulty === 'medium';
-    const placement = generateRandomFleetPlacement(preset, this.islands, this.rng, preferSpaced);
+    const placement = generateRandomFleetPlacement(preset, aiPlayer.islands, this.rng, preferSpaced);
     this.applyValidPlacement(aiPlayer, placement);
   }
 
@@ -465,7 +467,7 @@ export class GameRoom {
       return { ok: false, error: 'Dữ liệu đội hình không hợp lệ.' };
     }
 
-    const validation = validateFleetSubmission(this.config.mapSize, this.islands, payload);
+    const validation = validateFleetSubmission(this.config.mapSize, player.islands, payload);
     if (!validation.valid) {
       return { ok: false, error: validation.error };
     }
@@ -510,7 +512,7 @@ export class GameRoom {
     for (const p of [p0, p1]) {
       p.weapons = { ...preset.startingWeapons };
       p.myBoardHits = this.createEmptyBoardHits(preset.boardSize);
-      p.targetGrid = this.createInitialTargetGrid(preset.boardSize, this.islands);
+      p.targetGrid = this.createInitialTargetGrid(preset.boardSize);
       p.sonarScans = [];
       p.enemySunkShips = [];
       p.activeAirdrops = [];
@@ -519,7 +521,7 @@ export class GameRoom {
 
     this.appendLog(
       'info',
-      `⚡ HẢI CHIẾN BẮT ĐẦU! ${this.players[this.activeSlot]!.name} giành quyền khai hoả lượt đầu (2 hành động).`,
+      `Trận đấu bắt đầu! ${this.players[this.activeSlot]!.name} khai hoả lượt đầu (2 hành động). Lưu ý: Đá ngầm bên địch đang ẩn dưới mặt nước!`,
       this.activeSlot
     );
 
@@ -528,7 +530,7 @@ export class GameRoom {
 
   private scatterHiddenCrates(player: InternalPlayerState, preset: MapPreset): HiddenSalvageCrate[] {
     const size = preset.boardSize;
-    const blocked = new Set<string>(this.islands.map(coordKey));
+    const blocked = new Set<string>(player.islands.map(coordKey));
     for (const ship of player.ships) {
       for (const cell of ship.cells) {
         blocked.add(coordKey(cell.coord));
@@ -712,13 +714,14 @@ export class GameRoom {
       return { ok: true, outcome };
     }
 
-    // Resolve impact coordinates for offensive weapons
-    const islandSet = new Set(this.islands.map(coordKey));
+    // Resolve impact coordinates for offensive weapons (against defender's hidden reefs!)
+    const defenderIslandSet = new Set(defender.islands.map(coordKey));
     const coordsToResolve = this.resolveWeaponImpactCoords(
       payload.weaponId,
       target,
       boardSize,
-      islandSet,
+      defenderIslandSet,
+      shooter.targetGrid,
       defender,
       payload.torpedoDirection
     );
@@ -728,18 +731,24 @@ export class GameRoom {
     const newlySunkShips: OwnShipState[] = [];
     let hitAnyShip = false;
     let triggeredMine = false;
+    let hitHiddenReef = false;
 
     for (const pt of coordsToResolve) {
       const key = coordKey(pt);
 
-      // 1. Island
-      if (islandSet.has(key)) {
+      // 1. Submerged Reef / Island
+      if (defenderIslandSet.has(key)) {
+        const wasUnknown = shooter.targetGrid[pt.r][pt.c] === 'unknown';
         shooter.targetGrid[pt.r][pt.c] = 'island';
+        defender.myBoardHits[pt.r][pt.c] = 'enemy_miss';
         impactedCells.push({ coord: pt, result: 'island' });
-        if (payload.weaponId === 'torpedo') {
+        if (wasUnknown) {
+          hitHiddenReef = true;
           this.appendLog(
             'miss',
-            `🌊 Ngư lôi của ${shooter.name} phát nổ vào rạn đá ngầm tại ${formatCoordLabel(pt)}.`,
+            payload.weaponId === 'torpedo'
+              ? `Ngư lôi của ${shooter.name} bất ngờ đâm trúng rạn đá ngầm ẩn tại ${formatCoordLabel(pt)}!`
+              : `Đạn của ${shooter.name} dội trúng đá ngầm ẩn dưới biển tại ${formatCoordLabel(pt)}!`,
             slot
           );
         }
@@ -855,10 +864,10 @@ export class GameRoom {
       }
     }
 
-    if (!hitAnyShip && !triggeredMine && collectedWeapons.length === 0) {
+    if (!hitAnyShip && !triggeredMine && collectedWeapons.length === 0 && !hitHiddenReef) {
       this.appendLog(
         'miss',
-        `🌊 Loạt đạn ${weaponDef.shortName} của ${shooter.name} tại ${formatCoordLabel(target)} trượt mục tiêu.`,
+        `Loạt đạn ${weaponDef.shortName} của ${shooter.name} tại ${formatCoordLabel(target)} trượt mục tiêu.`,
         slot
       );
     }
@@ -938,7 +947,8 @@ export class GameRoom {
     weaponId: WeaponId,
     target: Coord,
     boardSize: number,
-    islandSet: Set<string>,
+    defenderIslandSet: Set<string>,
+    shooterTargetGrid: TargetCellStatus[][],
     defender: InternalPlayerState,
     torpedoDirection: FireShotPayload['torpedoDirection']
   ): Coord[] {
@@ -960,29 +970,30 @@ export class GameRoom {
     }
 
     if (weaponId === 'carpet') {
-      const waterCells: Coord[] = [];
-      const islandCells: Coord[] = [];
+      const candidates: Coord[] = [];
+      const knownReefCells: Coord[] = [];
       for (let dr = -1; dr <= 1; dr++) {
         for (let dc = -1; dc <= 1; dc++) {
           const pt = { r: target.r + dr, c: target.c + dc };
           if (!inBounds(pt, boardSize)) continue;
-          if (islandSet.has(coordKey(pt))) {
-            islandCells.push(pt);
+          // Hidden reefs ('unknown') CAN be hit by Carpet bombs as a surprise!
+          if (shooterTargetGrid[pt.r][pt.c] === 'island') {
+            knownReefCells.push(pt);
           } else {
-            waterCells.push(pt);
+            candidates.push(pt);
           }
         }
       }
-      this.shuffleInPlace(waterCells);
-      this.shuffleInPlace(islandCells);
-      const combined = [...waterCells, ...islandCells];
+      this.shuffleInPlace(candidates);
+      this.shuffleInPlace(knownReefCells);
+      const combined = [...candidates, ...knownReefCells];
       return combined.slice(0, Math.min(5, combined.length));
     }
 
     if (weaponId === 'torpedo') {
       const ray = getTorpedoRayCells(target, boardSize, torpedoDirection ?? 'from_left');
       for (const pt of ray) {
-        if (islandSet.has(coordKey(pt))) {
+        if (defenderIslandSet.has(coordKey(pt))) {
           return [pt];
         }
         if (defender.mines.some((m) => !m.triggered && coordsEqual(m.coord, pt))) {
@@ -1052,7 +1063,7 @@ export class GameRoom {
     const shooter = this.players[shooterSlot]!;
     const defender = this.players[defenderSlot]!;
     const boardSize = this.getBoardSize();
-    const islandSet = new Set(this.islands.map(coordKey));
+    const shooterIslandSet = new Set(shooter.islands.map(coordKey));
 
     const freshCandidates: Coord[] = [];
     const fallbackCandidates: Coord[] = [];
@@ -1060,7 +1071,7 @@ export class GameRoom {
     for (let r = 0; r < boardSize; r++) {
       for (let c = 0; c < boardSize; c++) {
         const pt = { r, c };
-        if (islandSet.has(coordKey(pt))) continue;
+        if (shooterIslandSet.has(coordKey(pt))) continue;
         if (defender.targetGrid[r][c] !== 'unknown') continue;
         if (shooter.myBoardHits[r][c] !== 'revealed_by_mine') {
           freshCandidates.push(pt);
@@ -1239,7 +1250,7 @@ export class GameRoom {
     if (!shouldSpawn) return;
 
     const boardSize = preset.boardSize;
-    const islandSet = new Set(this.islands.map(coordKey));
+    const defenderIslandSet = new Set(defender.islands.map(coordKey));
     const occupied = new Set<string>();
 
     for (const ship of defender.ships) {
@@ -1260,7 +1271,7 @@ export class GameRoom {
       for (let c = 0; c < boardSize; c++) {
         const pt = { r, c };
         const k = coordKey(pt);
-        if (islandSet.has(k) || occupied.has(k)) continue;
+        if (defenderIslandSet.has(k) || occupied.has(k)) continue;
         if (shooter.targetGrid[r][c] !== 'unknown') continue;
         candidates.push(pt);
       }
@@ -1429,6 +1440,15 @@ export class GameRoom {
     const preset = this.getPreset();
     const myRadarAlive = this.isPlayerRadarAlive(slot);
 
+    const serializedTargetGrid = me.targetGrid.map((row) => [...row]);
+    if (this.phase === 'game_over' && opponent) {
+      for (const reef of opponent.islands) {
+        if (inBounds(reef, preset.boardSize) && serializedTargetGrid[reef.r][reef.c] === 'unknown') {
+          serializedTargetGrid[reef.r][reef.c] = 'island';
+        }
+      }
+    }
+
     return {
       roomCode: this.roomCode,
       phase: this.phase,
@@ -1439,7 +1459,7 @@ export class GameRoom {
         this.toPlayerSummary(this.players[0]),
         this.players[1] ? this.toPlayerSummary(this.players[1]) : null,
       ],
-      islands: this.islands.map((pt) => ({ ...pt })),
+      islands: me.islands.map((pt) => ({ ...pt })),
       turnNumber: this.turnNumber,
       activeSlot: this.activeSlot,
       actionsRemaining: this.actionsRemaining,
@@ -1462,7 +1482,7 @@ export class GameRoom {
       myBoardHits: me.myBoardHits.map((row) => [...row]),
       myWeapons: { ...me.weapons },
       myRadarAlive,
-      targetGrid: me.targetGrid.map((row) => [...row]),
+      targetGrid: serializedTargetGrid,
       activeAirdropsOnTarget: opponent
         ? opponent.activeAirdrops.map((ad) => this.serializeVisibleAirdrop(ad, myRadarAlive))
         : [],

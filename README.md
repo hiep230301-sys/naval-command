@@ -21,11 +21,11 @@
 * **6 Loại Vũ Khí & Tiếp Tế Đạn Trên Biển**:
   * Pháo Thường (`∞`), Pháo Chùm `+`, Ngư Lôi Xuyên Tuyến, Không Kích Rải Thảm `3×3`, Đạn Cháy Napalm và Pháo Sáng Sonar `3×3`.
   * Thu thập thêm đạn qua **Hòm Đạn Ẩn** ở ô nước trống và **Kiện Hàng Thả Dù** xuất hiện định kỳ (tuyệt đối không trùng vị trí tàu địch, đá ngầm hay thuỷ lôi).
-* **Đá Ngầm & Thuỷ Lôi Phản Đòn**:
-  * Đá ngầm hiển thị công khai và chặn đường đi của Ngư lôi.
+* **Đá Ngầm Ẩn Dưới Nước & Thuỷ Lôi Phản Đòn**:
+  * Mỗi bên có địa hình rạn đá ngầm riêng biệt **ẩn dưới mặt biển đối phương** — chỉ lộ diện bất ngờ khi đạn pháo dội trúng hoặc chặn đứng đường bay của Ngư lôi!
   * Người chơi tự gài ẩn Thuỷ lôi đầu trận: kẻ bắn trúng mìn sẽ bị **kết thúc lượt ngay lập tức** và bị lộ ngẫu nhiên 1 tọa độ chưa mở trên bàn cờ nhà.
-* **Âm Thanh Sống Động & Bản Quyền Sạch**:
-  * Nhạc nền Sảnh & Chiến đấu tách biệt thuộc chuẩn **CC0 1.0 Public Domain** kết hợp hiệu ứng nổ Web Audio API thời gian thực.
+* **Đài Nhạc Nền Sôi Động & Hiệu Ứng Combo Arcade**:
+  * Tích hợp 4 bản nhạc nền vui tươi chuẩn **CC0 1.0 Public Domain** (có nút đổi bài ngay trong trận) kết hợp bộ âm thanh tương tác tăng cao độ theo chuỗi bắn trúng liên hoàn.
 
 ---
 
