@@ -514,25 +514,13 @@ export const PlacementView: React.FC<PlacementViewProps> = ({
 
                         let fillStyle: React.CSSProperties | undefined;
                         if (placedInfo && !ghost) {
-                          const sid = placedInfo.ship.instanceId;
-                          const sameTop = cellShipLookup.get(coordKey({ r: r - 1, c }))?.ship.instanceId === sid;
-                          const sameRight = cellShipLookup.get(coordKey({ r, c: c + 1 }))?.ship.instanceId === sid;
-                          const sameBottom = cellShipLookup.get(coordKey({ r: r + 1, c }))?.ship.instanceId === sid;
-                          const sameLeft = cellShipLookup.get(coordKey({ r, c: c - 1 }))?.ship.instanceId === sid;
-
+                          const shipColor =
+                            placedInfo.maxHp > 1
+                              ? '#D97706'
+                              : SHIP_DEFINITIONS[placedInfo.ship.classId].color;
                           fillStyle = {
-                            backgroundColor:
-                              placedInfo.maxHp > 1
-                                ? '#D97706'
-                                : SHIP_DEFINITIONS[placedInfo.ship.classId].color,
-                            borderTopWidth: sameTop ? 1 : 2,
-                            borderRightWidth: sameRight ? 1 : 2,
-                            borderBottomWidth: sameBottom ? 1 : 2,
-                            borderLeftWidth: sameLeft ? 1 : 2,
-                            borderTopColor: sameTop ? 'rgba(0,0,0,0.28)' : 'var(--hull-outline)',
-                            borderRightColor: sameRight ? 'rgba(0,0,0,0.28)' : 'var(--hull-outline)',
-                            borderBottomColor: sameBottom ? 'rgba(0,0,0,0.28)' : 'var(--hull-outline)',
-                            borderLeftColor: sameLeft ? 'rgba(0,0,0,0.28)' : 'var(--hull-outline)',
+                            backgroundColor: shipColor,
+                            borderColor: shipColor,
                           };
                         }
 

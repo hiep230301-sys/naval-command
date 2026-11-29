@@ -12,7 +12,6 @@ html[data-mode="light"] {
   /* Outer tabletop canvas stays calm matte dark so game boards stand out cleanly! */
   --bg-page: #181B1A;
   --bg-dot: #252A28;
-  --hull-outline: #141817;
   --s-well: 239 235 224;
   --s-card: 255 254 250;
   --s-pill: 244 240 230;
@@ -131,7 +130,6 @@ html[data-palette="lavender"][data-mode="light"] {
 html[data-mode="dark"] {
   --bg-page: #181B1A;
   --bg-dot: #252B29;
-  --hull-outline: #ECE9DF;
   --s-well: 28 33 31;
   --s-card: 41 47 45;
   --s-pill: 49 56 54;

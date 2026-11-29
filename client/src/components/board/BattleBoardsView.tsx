@@ -565,28 +565,17 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
                       if (isIsland) {
                         bg = 'bg-slate-800/85 border-slate-700/80';
                       } else if (ownShip) {
-                        const sid = ownShip.ship.instanceId;
-                        const sameTop = ownShipCellMap.get(coordKey({ r: r - 1, c }))?.ship.instanceId === sid;
-                        const sameRight = ownShipCellMap.get(coordKey({ r, c: c + 1 }))?.ship.instanceId === sid;
-                        const sameBottom = ownShipCellMap.get(coordKey({ r: r + 1, c }))?.ship.instanceId === sid;
-                        const sameLeft = ownShipCellMap.get(coordKey({ r, c: c - 1 }))?.ship.instanceId === sid;
+                        const shipColor =
+                          ownShip.cell.hp === 0
+                            ? '#B93829'
+                            : ownShip.cell.maxHp > 1 && ownShip.cell.hp > 1
+                            ? '#D97706'
+                            : SHIP_DEFINITIONS[ownShip.ship.classId].color;
 
                         style = {
                           ...style,
-                          backgroundColor:
-                            ownShip.cell.hp === 0
-                              ? '#B93829'
-                              : ownShip.cell.maxHp > 1 && ownShip.cell.hp > 1
-                              ? '#D97706'
-                              : SHIP_DEFINITIONS[ownShip.ship.classId].color,
-                          borderTopWidth: sameTop ? 1 : 2,
-                          borderRightWidth: sameRight ? 1 : 2,
-                          borderBottomWidth: sameBottom ? 1 : 2,
-                          borderLeftWidth: sameLeft ? 1 : 2,
-                          borderTopColor: sameTop ? 'rgba(0,0,0,0.28)' : 'var(--hull-outline)',
-                          borderRightColor: sameRight ? 'rgba(0,0,0,0.28)' : 'var(--hull-outline)',
-                          borderBottomColor: sameBottom ? 'rgba(0,0,0,0.28)' : 'var(--hull-outline)',
-                          borderLeftColor: sameLeft ? 'rgba(0,0,0,0.28)' : 'var(--hull-outline)',
+                          backgroundColor: shipColor,
+                          borderColor: shipColor,
                         };
                         bg = '';
                       } else if (mineTriggered !== undefined) {
