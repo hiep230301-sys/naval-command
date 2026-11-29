@@ -425,27 +425,27 @@ export const PlacementView: React.FC<PlacementViewProps> = ({
             </span>
           </div>
 
+          <ThemePickerPopover />
+          <AudioControlPopover />
+
           {onOpenGuide && (
             <button
               type="button"
               onClick={onOpenGuide}
-              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-navy-850 hover:bg-navy-800 border border-navy-700/80 text-xs font-medium text-sky-300"
+              title="Hướng dẫn"
+              className="w-8 h-8 rounded-lg bg-navy-850 hover:bg-navy-800 border border-navy-700/80 flex items-center justify-center text-slate-300 hover:text-white"
             >
-              <HelpCircle className="w-3.5 h-3.5" />
-              <span>Hướng dẫn</span>
+              <HelpCircle className="w-4 h-4" />
             </button>
           )}
-
-          <ThemePickerPopover />
-          <AudioControlPopover />
 
           <button
             type="button"
             onClick={onLeaveRoom}
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-navy-850 hover:bg-navy-800 border border-navy-700/80 text-xs font-medium text-slate-300"
+            title="Thoát phòng"
+            className="w-8 h-8 rounded-lg bg-navy-850 hover:bg-navy-800 border border-navy-700/80 flex items-center justify-center text-slate-300 hover:text-rose-300"
           >
-            <LogOut className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Thoát</span>
+            <LogOut className="w-4 h-4" />
           </button>
         </div>
       </header>
@@ -454,13 +454,7 @@ export const PlacementView: React.FC<PlacementViewProps> = ({
       <main className="flex-1 min-h-0 max-w-6xl w-full mx-auto px-3 sm:px-6 py-3 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
         {/* Left / Center: Placement Board */}
         <div className="lg:col-span-7 flex flex-col items-center justify-center">
-          <div className="bg-navy-900/95 border border-navy-700/80 rounded-2xl p-3 sm:p-4 shadow-2xl">
-            <div className="flex items-center justify-between mb-2 text-xs text-slate-400">
-              <span>Chuột trái: Đặt / Nhấc tàu • Chuột phải: Xoay 90°</span>
-              <span className="font-mono text-slate-300">
-                Tàu {placedShips.length}/{preset.fleet.length} • Mìn {placedMines.length}/{preset.seaMineCount}
-              </span>
-            </div>
+          <div className="bg-navy-900 border border-navy-700/80 rounded-2xl p-3 sm:p-4 shadow-2xl">
 
             <div
               className="overflow-auto select-none"
@@ -513,20 +507,34 @@ export const PlacementView: React.FC<PlacementViewProps> = ({
                             ? 'bg-sky-400/35 border-sky-300'
                             : 'bg-rose-500/35 border-rose-400';
                         } else if (placedInfo) {
-                          cellBg = 'border-navy-900 cursor-pointer';
+                          cellBg = 'cursor-pointer';
                         } else if (isMine) {
-                          cellBg = 'bg-amber-500/20 border-amber-400/60 cursor-pointer';
+                          cellBg = 'bg-amber-500/25 border-amber-500 cursor-pointer';
                         }
 
-                        const fillStyle =
-                          placedInfo && !ghost
-                            ? {
-                                backgroundColor:
-                                  placedInfo.maxHp > 1
-                                    ? '#d97706'
-                                    : SHIP_DEFINITIONS[placedInfo.ship.classId].color,
-                              }
-                            : undefined;
+                        let fillStyle: React.CSSProperties | undefined;
+                        if (placedInfo && !ghost) {
+                          const sid = placedInfo.ship.instanceId;
+                          const sameTop = cellShipLookup.get(coordKey({ r: r - 1, c }))?.ship.instanceId === sid;
+                          const sameRight = cellShipLookup.get(coordKey({ r, c: c + 1 }))?.ship.instanceId === sid;
+                          const sameBottom = cellShipLookup.get(coordKey({ r: r + 1, c }))?.ship.instanceId === sid;
+                          const sameLeft = cellShipLookup.get(coordKey({ r, c: c - 1 }))?.ship.instanceId === sid;
+
+                          fillStyle = {
+                            backgroundColor:
+                              placedInfo.maxHp > 1
+                                ? '#D97706'
+                                : SHIP_DEFINITIONS[placedInfo.ship.classId].color,
+                            borderTopWidth: sameTop ? 1 : 2,
+                            borderRightWidth: sameRight ? 1 : 2,
+                            borderBottomWidth: sameBottom ? 1 : 2,
+                            borderLeftWidth: sameLeft ? 1 : 2,
+                            borderTopColor: sameTop ? 'rgba(0,0,0,0.28)' : 'var(--hull-outline)',
+                            borderRightColor: sameRight ? 'rgba(0,0,0,0.28)' : 'var(--hull-outline)',
+                            borderBottomColor: sameBottom ? 'rgba(0,0,0,0.28)' : 'var(--hull-outline)',
+                            borderLeftColor: sameLeft ? 'rgba(0,0,0,0.28)' : 'var(--hull-outline)',
+                          };
+                        }
 
                         return (
                           <button
@@ -640,23 +648,6 @@ export const PlacementView: React.FC<PlacementViewProps> = ({
             </button>
           </div>
 
-          {/* Contextual Explanation for Sea Mines vs Ships so player immediately understands */}
-          {toolMode === 'mine' ? (
-            <div className="px-3 py-2.5 rounded-xl bg-amber-500/10 border border-amber-400/40 text-xs space-y-1 shrink-0">
-              <div className="font-bold text-amber-300 flex items-center gap-1.5">
-                <SeaMineIcon className="w-3.5 h-3.5 shrink-0" />
-                <span>Tác dụng Bẫy Thuỷ Lôi (Nên gài sát cạnh tàu của bạn!)</span>
-              </div>
-              <p className="text-amber-100/90 leading-snug text-[11px]">
-                Nếu địch bắn trúng Thuỷ lôi của bạn: <strong>(1) Cắt mất ngay lượt bắn của địch</strong> (dù đang bắn liên hoàn) và <strong>(2) Làm lộ ngẫu nhiên 1 ô chưa mở trên bàn cờ địch</strong> cho bạn!
-              </p>
-            </div>
-          ) : (
-            <div className="px-3 py-2 rounded-xl bg-navy-950/80 border border-navy-800 text-[11px] text-slate-300 shrink-0">
-              Mẹo: Được phép đặt các tàu <strong>chạm sát cạnh nhau</strong> để đánh lừa hình dạng. Đặt xong tàu hãy chuyển sang tab <strong>Gài thuỷ lôi</strong>!
-            </div>
-          )}
-
           {/* Responsive Ship Roster: Horizontal strip on Mobile, Vertical list on Desktop */}
           <div className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-y-auto lg:flex-1 lg:min-h-0 pb-1 lg:pb-0 lg:pr-1">
             {preset.fleet.map((slot) => {
@@ -669,6 +660,7 @@ export const PlacementView: React.FC<PlacementViewProps> = ({
                   key={slot.instanceId}
                   type="button"
                   disabled={isReady}
+                  title={def.perkDescription || def.name}
                   onClick={() => {
                     setToolMode('ship');
                     if (isPlaced) {
@@ -680,22 +672,17 @@ export const PlacementView: React.FC<PlacementViewProps> = ({
                     setSelectedInstanceId(slot.instanceId);
                     playSound?.('click');
                   }}
-                  className={`shrink-0 w-56 lg:w-full px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-left transition-all ${
+                  className={`shrink-0 w-52 lg:w-full px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-left transition-all ${
                     isSelected
                       ? 'bg-sky-500/15 border-sky-400'
                       : isPlaced
-                      ? 'bg-navy-950/60 border-navy-800/80 opacity-75 hover:opacity-100'
+                      ? 'bg-navy-950/60 border-navy-800/80 opacity-65 hover:opacity-100'
                       : 'bg-navy-950 border-navy-800 hover:border-navy-700'
                   }`}
                 >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-semibold text-slate-100">{def.name}</span>
-                      {isPlaced && <Check className="w-3.5 h-3.5 text-teal-400 shrink-0" />}
-                    </div>
-                    {def.perkName && (
-                      <div className="text-[11px] text-amber-300/90 mt-0.5">{def.perkName}</div>
-                    )}
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="text-xs font-semibold text-slate-100 truncate">{def.name}</span>
+                    {isPlaced && <Check className="w-3.5 h-3.5 text-teal-400 shrink-0" />}
                   </div>
 
                   <ShipShapePreview

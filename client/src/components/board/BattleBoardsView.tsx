@@ -224,17 +224,17 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
 
   const { targetCellPx, ownCellPx } = useMemo(() => {
     if (isMobile) {
-      const maxW = Math.floor((Math.min(vw, 560) - 42) / boardSize);
-      const maxH = Math.floor((vh - 245) / boardSize);
-      const fit = Math.max(15, Math.min(34, maxW, maxH > 14 ? maxH : maxW));
+      const maxW = Math.floor((Math.min(vw, 560) - 40) / boardSize);
+      const maxH = Math.floor((vh - 205) / boardSize);
+      const fit = Math.max(16, Math.min(36, maxW, maxH > 15 ? maxH : maxW));
       return { targetCellPx: fit, ownCellPx: fit };
     }
-    const maxDesktopH = Math.floor((vh - 155) / boardSize);
-    const idealTarget = boardSize <= 12 ? 38 : boardSize <= 16 ? 30 : 25;
-    const idealOwn = boardSize <= 12 ? 26 : boardSize <= 16 ? 21 : 17;
+    const maxDesktopH = Math.floor((vh - 125) / boardSize);
+    const idealTarget = boardSize <= 12 ? 40 : boardSize <= 16 ? 32 : 26;
+    const idealOwn = boardSize <= 12 ? 30 : boardSize <= 16 ? 24 : 19;
     return {
       targetCellPx: Math.max(20, Math.min(idealTarget, maxDesktopH)),
-      ownCellPx: Math.max(15, Math.min(idealOwn, Math.floor(maxDesktopH * 0.72))),
+      ownCellPx: Math.max(16, Math.min(idealOwn, Math.floor(maxDesktopH * 0.78))),
     };
   }, [isMobile, vw, vh, boardSize]);
 
@@ -309,29 +309,25 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
         <div
           className={`${
             mobileTab === 'target' ? 'flex' : 'hidden lg:flex'
-          } flex-col bg-navy-900/95 border ${
-            isMyTurn ? 'border-sky-400/50 shadow-sky-500/10' : 'border-navy-700/80'
+          } flex-col bg-navy-900 border ${
+            isMyTurn ? 'border-sky-400/70' : 'border-navy-700/80'
           } rounded-2xl p-3 sm:p-4 shadow-2xl ${shakeTarget ? 'animate-board-shake' : ''}`}
         >
-          <div className="flex flex-wrap items-center justify-between mb-2 gap-2">
+          <div className="flex items-center justify-between mb-2 gap-2">
             <div className="flex items-center gap-2">
               <span
                 className={`w-2 h-2 rounded-full ${
                   isMyTurn ? 'bg-sky-400' : 'bg-slate-600'
                 }`}
               />
-              <h2 className="text-xs sm:text-sm font-bold text-white">
-                Biển Địch (Khai hoả)
-              </h2>
+              <h2 className="text-xs sm:text-sm font-bold text-white">Biển Địch</h2>
             </div>
 
-            <span className="font-mono text-[11px] sm:text-xs text-slate-400">
-              {hoverCoord
-                ? `${formatCoordLabel(hoverCoord)} • ${WEAPON_DEFINITIONS[selectedWeapon].shortName}`
-                : isMyTurn
-                ? 'Chạm / Click ô để bắn ngay'
-                : 'Chờ lượt của bạn'}
-            </span>
+            {hoverCoord && (
+              <span className="font-mono text-xs text-slate-400">
+                {formatCoordLabel(hoverCoord)}
+              </span>
+            )}
           </div>
 
           <div
@@ -505,52 +501,22 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
               ))}
             </div>
           </div>
-
-          {/* Clean Legend */}
-          <div className="mt-2.5 pt-2 border-t border-navy-800 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] text-slate-400">
-            <span className="inline-flex items-center gap-1">
-              <HitMarkIcon className="w-3 h-3 text-rose-400" /> Trúng tàu
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <ArmorShieldIcon className="w-3 h-3 text-amber-300" /> Nứt giáp (còn 1 HP)
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <SupplyDropIcon className="w-3 h-3 text-amber-300" /> Tiếp tế đạn
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <SeaMineIcon className="w-3 h-3 text-orange-300" /> Thuỷ lôi
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <ReefRockIcon className="w-3 h-3 text-slate-400" /> Đá ngầm lộ diện (ẩn lúc đầu)
-            </span>
-          </div>
         </div>
 
         {/* SECONDARY: OWN FLEET BOARD */}
         <div
           className={`${
             mobileTab === 'own' ? 'flex' : 'hidden lg:flex'
-          } flex-col bg-navy-900/95 border ${
+          } flex-col bg-navy-900 border ${
             isBattle && !isMyTurn
-              ? 'border-amber-400/50 shadow-amber-500/10'
+              ? 'border-amber-400/70'
               : 'border-navy-700/80'
-          } rounded-2xl p-3 sm:p-4 shadow-xl lg:max-w-md ${
+          } rounded-2xl p-3 sm:p-4 shadow-xl lg:max-w-lg ${
             shakeOwn ? 'animate-board-shake' : ''
           }`}
         >
           <div className="flex items-center justify-between mb-2 gap-2">
-            <h2 className="text-xs sm:text-sm font-bold text-slate-200">
-              Vùng biển Nhà (Phòng thủ)
-            </h2>
-            <span
-              className={`text-[11px] px-2 py-0.5 rounded font-medium ${
-                gameState.myRadarAlive
-                  ? 'bg-teal-500/15 text-teal-300'
-                  : 'bg-navy-800 text-slate-500'
-              }`}
-            >
-              {gameState.myRadarAlive ? 'Trạm Radar hoạt động' : 'Mất Trạm Radar'}
-            </span>
+            <h2 className="text-xs sm:text-sm font-bold text-slate-200">Hạm đội Nhà</h2>
           </div>
 
           {anyNapalmBurning && (
@@ -597,24 +563,36 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
                       let style: React.CSSProperties = { width: ownCellPx, height: ownCellPx };
 
                       if (isIsland) {
-                        bg = 'bg-slate-800/80 border-slate-700/70';
+                        bg = 'bg-slate-800/85 border-slate-700/80';
                       } else if (ownShip) {
-                        if (ownShip.cell.hp === 0) {
-                          bg = 'bg-rose-900/80 border-rose-500/60';
-                        } else {
-                          style = {
-                            ...style,
-                            backgroundColor:
-                              ownShip.cell.maxHp > 1 && ownShip.cell.hp > 1
-                                ? '#d97706'
-                                : SHIP_DEFINITIONS[ownShip.ship.classId].color,
-                          };
-                          bg = 'border-navy-900';
-                        }
+                        const sid = ownShip.ship.instanceId;
+                        const sameTop = ownShipCellMap.get(coordKey({ r: r - 1, c }))?.ship.instanceId === sid;
+                        const sameRight = ownShipCellMap.get(coordKey({ r, c: c + 1 }))?.ship.instanceId === sid;
+                        const sameBottom = ownShipCellMap.get(coordKey({ r: r + 1, c }))?.ship.instanceId === sid;
+                        const sameLeft = ownShipCellMap.get(coordKey({ r, c: c - 1 }))?.ship.instanceId === sid;
+
+                        style = {
+                          ...style,
+                          backgroundColor:
+                            ownShip.cell.hp === 0
+                              ? '#B93829'
+                              : ownShip.cell.maxHp > 1 && ownShip.cell.hp > 1
+                              ? '#D97706'
+                              : SHIP_DEFINITIONS[ownShip.ship.classId].color,
+                          borderTopWidth: sameTop ? 1 : 2,
+                          borderRightWidth: sameRight ? 1 : 2,
+                          borderBottomWidth: sameBottom ? 1 : 2,
+                          borderLeftWidth: sameLeft ? 1 : 2,
+                          borderTopColor: sameTop ? 'rgba(0,0,0,0.28)' : 'var(--hull-outline)',
+                          borderRightColor: sameRight ? 'rgba(0,0,0,0.28)' : 'var(--hull-outline)',
+                          borderBottomColor: sameBottom ? 'rgba(0,0,0,0.28)' : 'var(--hull-outline)',
+                          borderLeftColor: sameLeft ? 'rgba(0,0,0,0.28)' : 'var(--hull-outline)',
+                        };
+                        bg = '';
                       } else if (mineTriggered !== undefined) {
                         bg = mineTriggered
-                          ? 'bg-orange-900/60 border-orange-500/50'
-                          : 'bg-amber-500/15 border-amber-400/40';
+                          ? 'bg-orange-900/60 border-orange-500/60'
+                          : 'bg-amber-500/25 border-amber-500';
                       }
 
                       if (overlay === 'revealed_by_mine') {
@@ -666,25 +644,6 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
                 </div>
               ))}
             </div>
-          </div>
-
-          {/* Compact Own Ship Status Chips */}
-          <div className="mt-2.5 pt-2 border-t border-navy-800 flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
-            {gameState.myShips.map((s) => {
-              const def = SHIP_DEFINITIONS[s.classId];
-              return (
-                <span
-                  key={s.instanceId}
-                  className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
-                    s.sunk
-                      ? 'bg-rose-950/50 border-rose-800/50 text-rose-400 line-through'
-                      : 'bg-navy-950 border-navy-800 text-slate-300'
-                  }`}
-                >
-                  {def.code}
-                </span>
-              );
-            })}
           </div>
         </div>
       </div>

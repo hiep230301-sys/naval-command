@@ -238,32 +238,32 @@ export const WeaponsArsenalBar: React.FC<WeaponsArsenalBarProps> = ({
         </div>
       )}
 
-      {/* Floating Corner Weapon Trigger Icon Button */}
+      {/* Floating Corner Weapon Trigger Button */}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="group flex items-center gap-2.5 pl-2.5 pr-3 py-2 rounded-2xl bg-navy-900/95 hover:bg-navy-850 border-2 border-sky-400/70 shadow-2xl shadow-black/60 backdrop-blur-md transition-all active:scale-95"
-        title="Bấm để mở Kho Đạn (Phím tắt 1-6)"
+        className="group flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-2xl bg-navy-900 hover:bg-navy-850 border border-sky-400/70 shadow-2xl transition-all active:scale-95"
+        title="Chọn đạn (Phím tắt 1-6)"
       >
-        <div className="relative w-10 h-10 rounded-xl bg-sky-500 text-slate-950 flex items-center justify-center shadow-inner shrink-0">
-          <WeaponVectorIcon weaponId={selectedWeapon} className="w-5 h-5" />
-          <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.2 rounded-full bg-navy-950 border border-sky-400 text-sky-300 font-mono text-[10px] font-bold">
+        <div className="relative w-9 h-9 rounded-xl bg-sky-500 text-slate-950 flex items-center justify-center shrink-0">
+          <WeaponVectorIcon weaponId={selectedWeapon} className="w-4 h-4" />
+          <span className="absolute -top-1 -right-1 px-1 rounded-full bg-navy-950 border border-sky-400 text-sky-300 font-mono text-[10px] font-bold">
             {activeCount === -1 ? '∞' : activeCount}
           </span>
         </div>
 
-        <div className="text-left">
-          <div className="text-xs font-bold text-white leading-tight flex items-center gap-1">
-            <span>{activeDef.shortName}</span>
-            <ChevronUp
-              className={`w-3.5 h-3.5 text-sky-400 transition-transform ${
-                open ? 'rotate-180' : ''
-              }`}
-            />
-          </div>
-          <div className="text-[10px] text-sky-300/90 leading-tight mt-0.5">
-            Đổi đạn ({totalRemainingSpecials} quả ĐB)
-          </div>
+        <div className="flex items-center gap-1 text-xs font-bold text-white">
+          <span>{activeDef.shortName}</span>
+          {totalRemainingSpecials > 0 && selectedWeapon === 'standard' && (
+            <span className="px-1.5 py-0.5 rounded bg-sky-500/20 font-mono text-[10px] text-sky-300">
+              +{totalRemainingSpecials}
+            </span>
+          )}
+          <ChevronUp
+            className={`w-3.5 h-3.5 text-sky-400 transition-transform ${
+              open ? 'rotate-180' : ''
+            }`}
+          />
         </div>
       </button>
     </div>

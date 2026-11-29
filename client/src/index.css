@@ -9,8 +9,10 @@
 
 :root,
 html[data-mode="light"] {
-  --bg-page: #F7F4EB;
-  --bg-dot: #DFD9C8;
+  /* Outer tabletop canvas stays calm matte dark so game boards stand out cleanly! */
+  --bg-page: #181B1A;
+  --bg-dot: #252A28;
+  --hull-outline: #141817;
   --s-well: 239 235 224;
   --s-card: 255 254 250;
   --s-pill: 244 240 230;
@@ -20,8 +22,8 @@ html[data-mode="light"] {
   --s-water: 228 239 234;
   --s-water-miss: 217 231 225;
   --s-water-border: 199 221 212;
-  --s-rock: 204 199 186;
-  --s-rock-border: 181 175 160;
+  --s-rock: 186 180 166;
+  --s-rock-border: 158 152 138;
 
   --c-ink: 41 49 46;
   --c-ink-soft: 68 78 74;
@@ -44,13 +46,13 @@ html[data-mode="light"] {
   --c-sunk-bg: 243 216 208;
   --c-sunk-border: 217 148 130;
 
-  --card-shadow: 0 2px 10px rgba(42, 40, 32, 0.06);
+  --card-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
 }
 
-/* Palette 2: Citron Butter & Powder Blue (Light) */
+/* Palette 2: Citron Butter & Powder Blue (Light Cards on Dark Tabletop) */
 html[data-palette="citron"][data-mode="light"] {
-  --bg-page: #FAF6E8;
-  --bg-dot: #E5DEC4;
+  --bg-page: #191B1F;
+  --bg-dot: #262A31;
   --s-well: 243 238 221;
   --s-card: 255 255 255;
   --s-pill: 247 243 230;
@@ -65,10 +67,10 @@ html[data-palette="citron"][data-mode="light"] {
   --c-accent-text: 122 92 12;
 }
 
-/* Palette 3: Soft Mint & Warm Sand (Light) */
+/* Palette 3: Soft Mint & Warm Sand (Light Cards on Dark Tabletop) */
 html[data-palette="mint"][data-mode="light"] {
-  --bg-page: #EEF4F0;
-  --bg-dot: #D1DFD6;
+  --bg-page: #161B19;
+  --bg-dot: #222B27;
   --s-well: 228 237 231;
   --s-card: 251 250 246;
   --s-pill: 236 243 238;
@@ -84,10 +86,10 @@ html[data-palette="mint"][data-mode="light"] {
   --c-cta-ink: 255 255 255;
 }
 
-/* Palette 4: Peach Blossom & Pebble (Light) */
+/* Palette 4: Peach Blossom & Pebble (Light Cards on Dark Tabletop) */
 html[data-palette="peach"][data-mode="light"] {
-  --bg-page: #FAF3EE;
-  --bg-dot: #E6D8CE;
+  --bg-page: #1D1918;
+  --bg-dot: #2B2523;
   --s-well: 243 233 226;
   --s-card: 255 253 251;
   --s-pill: 247 239 234;
@@ -103,10 +105,10 @@ html[data-palette="peach"][data-mode="light"] {
   --c-cta-ink: 38 30 27;
 }
 
-/* Palette 5: Pastel Lavender & Cloud (Light) */
+/* Palette 5: Pastel Lavender & Cloud (Light Cards on Dark Tabletop) */
 html[data-palette="lavender"][data-mode="light"] {
-  --bg-page: #F4F2F8;
-  --bg-dot: #DDD8E8;
+  --bg-page: #1A1921;
+  --bg-dot: #272532;
   --s-well: 235 232 243;
   --s-card: 253 252 255;
   --s-pill: 241 239 248;
@@ -123,12 +125,13 @@ html[data-palette="lavender"][data-mode="light"] {
 }
 
 /* =========================================================================
-   Cozy Matte Dark Modes (Warm Charcoal / Pebble — never cold neon navy!)
+   Cozy Matte Dark Modes (Default! Warm Charcoal / Pebble — never neon navy)
    ========================================================================= */
 
 html[data-mode="dark"] {
-  --bg-page: #212524;
-  --bg-dot: #2E3533;
+  --bg-page: #181B1A;
+  --bg-dot: #252B29;
+  --hull-outline: #ECE9DF;
   --s-well: 28 33 31;
   --s-card: 41 47 45;
   --s-pill: 49 56 54;

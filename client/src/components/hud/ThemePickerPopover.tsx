@@ -37,11 +37,10 @@ export const ThemePickerPopover: React.FC = () => {
           soundEngine.play('click');
           setOpen((v) => !v);
         }}
-        title="Chọn chế độ Sáng/Tối & Bảng màu Pastel"
-        className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-navy-850 hover:bg-navy-800 border border-navy-700/80 text-xs font-medium text-slate-200 transition-colors"
+        title="Giao diện Sáng/Tối & Bảng màu"
+        className="w-8 h-8 rounded-lg bg-navy-850 hover:bg-navy-800 border border-navy-700/80 flex items-center justify-center text-slate-200 transition-colors"
       >
-        <Palette className="w-3.5 h-3.5 text-sky-300 shrink-0" />
-        <span className="hidden sm:inline">Màu sắc</span>
+        <Palette className="w-4 h-4 text-sky-300" />
       </button>
 
       {open && (

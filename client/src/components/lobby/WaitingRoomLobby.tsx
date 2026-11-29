@@ -29,10 +29,10 @@ export const WaitingRoomLobby: React.FC<WaitingRoomLobbyProps> = ({
   const isHost = gameState.mySlot === 0;
   const inviteUrl = `${window.location.origin}?room=${gameState.roomCode}`;
 
-  const copyText = async (type: 'code' | 'link', text: string) => {
+  const copyText = async (kind: 'code' | 'link', value: string) => {
     try {
-      await navigator.clipboard.writeText(text);
-      setCopied(type);
+      await navigator.clipboard.writeText(value);
+      setCopied(kind);
       setTimeout(() => setCopied(null), 2000);
     } catch {
       // ignore
@@ -40,54 +40,51 @@ export const WaitingRoomLobby: React.FC<WaitingRoomLobbyProps> = ({
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between px-4 py-4 sm:px-8 sm:py-5">
-      <header className="max-w-4xl w-full mx-auto flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-300">
-            <NavalCrestIcon className="w-4 h-4" />
+    <div className="min-h-screen flex flex-col items-center justify-center px-3 py-4 sm:px-6">
+      <div className="max-w-md w-full space-y-3">
+        <header className="bg-navy-900 border border-navy-700/80 rounded-2xl px-3.5 py-2.5 shadow-xl flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-300 shrink-0">
+              <NavalCrestIcon className="w-4 h-4" />
+            </div>
+            <span className="font-bold text-sm text-white truncate">Naval Command with Citron</span>
           </div>
-          <span className="font-bold text-sm text-white">Naval Command with Citron</span>
-        </div>
 
-        <div className="flex items-center gap-2">
-          {onOpenGuide && (
+          <div className="flex items-center gap-1.5 shrink-0">
+            <ThemePickerPopover />
+            <AudioControlPopover />
+            {onOpenGuide && (
+              <button
+                type="button"
+                onClick={onOpenGuide}
+                title="Hướng dẫn"
+                className="w-8 h-8 rounded-lg bg-navy-850 hover:bg-navy-800 border border-navy-700/80 flex items-center justify-center text-slate-300 hover:text-white"
+              >
+                <HelpCircle className="w-4 h-4" />
+              </button>
+            )}
             <button
               type="button"
-              onClick={onOpenGuide}
-              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-navy-850 hover:bg-navy-800 border border-navy-700/80 text-xs font-medium text-sky-300"
+              onClick={onLeaveRoom}
+              title="Huỷ phòng"
+              className="w-8 h-8 rounded-lg bg-navy-850 hover:bg-navy-800 border border-navy-700/80 flex items-center justify-center text-slate-300 hover:text-rose-300"
             >
-              <HelpCircle className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Hướng dẫn</span>
+              <LogOut className="w-4 h-4" />
             </button>
-          )}
-          <ThemePickerPopover />
-          <AudioControlPopover />
-          <button
-            type="button"
-            onClick={onLeaveRoom}
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-navy-850 hover:bg-navy-800 border border-navy-700/80 text-xs font-medium text-slate-300"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Huỷ phòng</span>
-          </button>
-        </div>
-      </header>
+          </div>
+        </header>
 
-      <main className="max-w-md w-full mx-auto my-auto py-6">
-        <div className="bg-navy-900/95 border border-navy-700/80 rounded-2xl shadow-2xl p-6 space-y-5 text-center">
+        <main className="bg-navy-900 border border-navy-700/80 rounded-2xl shadow-2xl p-5 space-y-4 text-center">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/30 text-xs text-sky-300 font-medium">
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            <span>Đang chờ người chơi thứ 2 vào phòng</span>
+            <span>Đang chờ đồng đội vào phòng</span>
           </div>
 
-          <div className="space-y-2">
-            <div className="text-xs text-slate-400">Mã phòng của bạn</div>
-            <div className="py-3 px-4 rounded-xl bg-navy-950 border border-navy-800 font-mono text-3xl font-bold tracking-[0.25em] text-white select-all">
-              {gameState.roomCode}
-            </div>
+          <div className="py-3 px-4 rounded-xl bg-navy-950 border border-navy-800 font-mono text-3xl font-bold tracking-[0.25em] text-white select-all">
+            {gameState.roomCode}
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => copyText('link', inviteUrl)}
@@ -100,21 +97,15 @@ export const WaitingRoomLobby: React.FC<WaitingRoomLobbyProps> = ({
             <button
               type="button"
               onClick={() => copyText('code', gameState.roomCode)}
-              className="h-10 px-3 rounded-xl bg-navy-800 hover:bg-navy-700 border border-navy-600 text-slate-100 font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
+              className="h-10 px-3 rounded-xl bg-navy-850 hover:bg-navy-800 border border-navy-700 text-slate-100 font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
             >
               {copied === 'code' ? <Check className="w-4 h-4 text-teal-400" /> : <Copy className="w-4 h-4" />}
               <span>{copied === 'code' ? 'Đã chép Mã!' : 'Chép Mã phòng'}</span>
             </button>
           </div>
 
-          <div className="text-xs text-amber-300/90 font-medium">
-            Giới hạn suy nghĩ: Tối đa 60 giây / lượt
-          </div>
-
           {isHost && (
-            <div className="pt-4 border-t border-navy-800 space-y-3 text-left">
-              <div className="text-xs font-medium text-slate-400">Tuỳ chỉnh nhanh trước trận</div>
-
+            <div className="pt-3 border-t border-navy-800 space-y-2">
               <div className="grid grid-cols-3 gap-1.5">
                 {(['12x12', '16x16', '20x20'] as MapSizeId[]).map((m) => (
                   <button
@@ -127,7 +118,7 @@ export const WaitingRoomLobby: React.FC<WaitingRoomLobbyProps> = ({
                         : 'bg-navy-950 border-navy-800 text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    {m.replace('x', '×')} ({MAP_PRESETS[m].fleet.length} tàu)
+                    {m.replace('x', '×')} ({MAP_PRESETS[m].fleet.length})
                   </button>
                 ))}
               </div>
@@ -150,10 +141,8 @@ export const WaitingRoomLobby: React.FC<WaitingRoomLobbyProps> = ({
               </div>
             </div>
           )}
-        </div>
-      </main>
-
-      <div className="h-4" />
+        </main>
+      </div>
     </div>
   );
 };

@@ -38,10 +38,7 @@ import { BattleTopHud } from './components/hud/BattleTopHud';
 import { WeaponsArsenalBar } from './components/hud/WeaponsArsenalBar';
 import { BattleCommsPanel } from './components/hud/BattleCommsPanel';
 import { GameOverModal } from './components/hud/GameOverModal';
-import {
-  NEWBIE_GUIDE_SEEN_KEY,
-  NewPlayerGuideModal,
-} from './components/hud/NewPlayerGuideModal';
+import { NewPlayerGuideModal } from './components/hud/NewPlayerGuideModal';
 import { ScoreHistoryModal } from './components/hud/ScoreHistoryModal';
 import {
   clearMatchHistory,
@@ -66,13 +63,7 @@ export function App() {
   const [commsOpen, setCommsOpen] = useState<boolean>(false);
   const [seenLogCount, setSeenLogCount] = useState<number>(0);
   const [alerts, setAlerts] = useState<TacticalAlert[]>([]);
-  const [guideOpen, setGuideOpen] = useState<boolean>(() => {
-    try {
-      return !localStorage.getItem(NEWBIE_GUIDE_SEEN_KEY);
-    } catch {
-      return false;
-    }
-  });
+  const [guideOpen, setGuideOpen] = useState<boolean>(false);
   const [historyOpen, setHistoryOpen] = useState<boolean>(false);
   const [accountOpen, setAccountOpen] = useState<boolean>(false);
   const [authToken, setAuthToken] = useState<string | null>(() => loadStoredAuthToken());

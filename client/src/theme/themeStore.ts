@@ -46,7 +46,7 @@ export const PALETTE_OPTIONS: readonly PaletteOptionMeta[] = [
   },
 ] as const;
 
-const THEME_STORAGE_KEY = 'citron_theme_prefs_v1';
+const THEME_STORAGE_KEY = 'citron_theme_prefs_v2';
 
 const VALID_PALETTES = new Set<string>(PALETTE_OPTIONS.map((p) => p.id));
 
@@ -54,7 +54,7 @@ let currentTheme: ThemePreferences = loadInitialTheme();
 const listeners = new Set<(prefs: ThemePreferences) => void>();
 
 function loadInitialTheme(): ThemePreferences {
-  let prefs: ThemePreferences = { mode: 'light', palette: 'linen' };
+  let prefs: ThemePreferences = { mode: 'dark', palette: 'linen' };
   if (typeof window !== 'undefined') {
     try {
       const raw = window.localStorage.getItem(THEME_STORAGE_KEY);

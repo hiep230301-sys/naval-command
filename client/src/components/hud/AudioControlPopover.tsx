@@ -39,15 +39,14 @@ export const AudioControlPopover: React.FC = () => {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-navy-850 hover:bg-navy-800 border border-navy-700/80 text-xs font-medium text-slate-200 transition-colors"
-        title="Tuỳ chỉnh nhạc nền & âm lượng"
+        className="w-8 h-8 rounded-lg bg-navy-850 hover:bg-navy-800 border border-navy-700/80 flex items-center justify-center text-slate-200 transition-colors"
+        title="Âm thanh & Nhạc nền"
       >
         {muted ? (
-          <VolumeX className="w-3.5 h-3.5 text-rose-400" />
+          <VolumeX className="w-4 h-4 text-rose-400" />
         ) : (
-          <Volume2 className="w-3.5 h-3.5 text-sky-400" />
+          <Volume2 className="w-4 h-4 text-sky-400" />
         )}
-        <span className="hidden sm:inline">Âm thanh</span>
       </button>
 
       {open && (
