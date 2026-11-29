@@ -9,6 +9,7 @@ import {
   type RoomConfig,
 } from '@naval-command/shared';
 import { AudioControlPopover } from '../hud/AudioControlPopover';
+import { ThemePickerPopover } from '../hud/ThemePickerPopover';
 import { NavalCrestIcon } from '../icons/TacticalIcons';
 
 export interface WaitingRoomLobbyProps {
@@ -45,7 +46,7 @@ export const WaitingRoomLobby: React.FC<WaitingRoomLobbyProps> = ({
           <div className="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-300">
             <NavalCrestIcon className="w-4 h-4" />
           </div>
-          <span className="font-bold text-sm text-white">NAVAL COMMAND</span>
+          <span className="font-bold text-sm text-white">Naval Command with Citron</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -56,9 +57,10 @@ export const WaitingRoomLobby: React.FC<WaitingRoomLobbyProps> = ({
               className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-navy-850 hover:bg-navy-800 border border-navy-700/80 text-xs font-medium text-sky-300"
             >
               <HelpCircle className="w-3.5 h-3.5" />
-              <span>Hướng dẫn</span>
+              <span className="hidden sm:inline">Hướng dẫn</span>
             </button>
           )}
+          <ThemePickerPopover />
           <AudioControlPopover />
           <button
             type="button"

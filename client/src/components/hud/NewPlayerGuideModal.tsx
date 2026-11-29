@@ -287,10 +287,10 @@ export const NewPlayerGuideModal: React.FC<NewPlayerGuideModalProps> = ({ open, 
                     </div>
                     <div className="p-3 rounded-xl bg-navy-900 border border-navy-800 space-y-1">
                       <div className="font-semibold text-amber-300 flex items-center gap-1">
-                        <SupplyDropIcon className="w-3.5 h-3.5" /> Nhặt thêm đạn
+                        <SupplyDropIcon className="w-3.5 h-3.5" /> Săn Hòm Đạn Ngẫu Nhiên
                       </div>
                       <p className="text-slate-400 leading-relaxed">
-                        Khi thấy biểu tượng <strong>Chiếc Dù Vàng</strong> hiện trên bàn cờ địch, hãy bắn vào ô đó để nhặt ngay 2 quả đạn hạng nặng trước khi nó chìm!
+                        Đầu trận mỗi bên chỉ có <strong>1 Sonar + 1 Đạn đặc biệt ngẫu nhiên</strong>. Hãy bắn dò biển để khui hàng chục <strong>Hòm Bí Ẩn (có tỉ lệ nổ Hòm Đôi +2 đạn!)</strong> và săn <strong>Dù Tiếp Tế</strong>!
                       </p>
                     </div>
                     <div className="p-3 rounded-xl bg-navy-900 border border-navy-800 space-y-1">

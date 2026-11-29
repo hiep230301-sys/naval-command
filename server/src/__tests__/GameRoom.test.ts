@@ -80,6 +80,12 @@ describe('GameRoom & TacticalAiBot Authoritative Engine', () => {
     const clientState0 = room.getClientStateForSlot(0);
     expect(clientState0.revealedEnemyShipsAtEnd).toBeUndefined();
     expect(clientState0.myShips.length).toBe(preset.fleet.length);
+    // Sparse starting special ammo: 1 Sonar + 1 random offensive weapon = 2 total special shells!
+    const totalStarterSpecials = Object.entries(clientState0.myWeapons)
+      .filter(([k]) => k !== 'standard')
+      .reduce((sum, [, v]) => sum + Math.max(0, v), 0);
+    expect(totalStarterSpecials).toBe(2);
+    expect(clientState0.myWeapons.sonar).toBeGreaterThanOrEqual(1);
   });
 
   it('handles Dreadnought 2-HP Armored Citadel, hit action refund, and special weapon limit', () => {
@@ -147,6 +153,7 @@ describe('GameRoom & TacticalAiBot Authoritative Engine', () => {
     const firstCell = patrol.cells[0].coord;
     const secondCell = patrol.cells[1].coord;
 
+    room.players[0]!.weapons.napalm = 1;
     const napalmHit = room.fireShot(0, { weaponId: 'napalm', target: firstCell });
     expect(napalmHit.ok).toBe(true);
     expect(patrol.cells[0].hp).toBe(0);

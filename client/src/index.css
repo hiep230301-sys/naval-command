@@ -2,6 +2,234 @@
 @tailwind components;
 @tailwind utilities;
 
+/* =========================================================================
+   Handcrafted French Boardgame Pastel Palettes (Light & Dark Modes)
+   Zero neon glows, matte paper & sea-glass tactile aesthetic
+   ========================================================================= */
+
+:root,
+html[data-mode="light"] {
+  --bg-page: #F7F4EB;
+  --bg-dot: #DFD9C8;
+  --s-well: 239 235 224;
+  --s-card: 255 254 250;
+  --s-pill: 244 240 230;
+  --s-border-soft: 223 217 202;
+  --s-border: 204 197 180;
+  --s-border-strong: 178 170 151;
+  --s-water: 228 239 234;
+  --s-water-miss: 217 231 225;
+  --s-water-border: 199 221 212;
+  --s-rock: 204 199 186;
+  --s-rock-border: 181 175 160;
+
+  --c-ink: 41 49 46;
+  --c-ink-soft: 68 78 74;
+  --c-ink-muted: 103 114 109;
+  --c-ink-faint: 135 145 140;
+  --c-cta-ink: 36 41 38;
+
+  --c-accent: 229 193 70;
+  --c-accent-hover: 218 180 54;
+  --c-accent-text: 125 95 14;
+
+  --c-good: 112 168 143;
+  --c-good-text: 42 104 77;
+
+  --c-warm: 226 168 75;
+  --c-warm-text: 138 84 16;
+
+  --c-hit: 222 116 86;
+  --c-hit-text: 162 56 32;
+  --c-sunk-bg: 243 216 208;
+  --c-sunk-border: 217 148 130;
+
+  --card-shadow: 0 2px 10px rgba(42, 40, 32, 0.06);
+}
+
+/* Palette 2: Citron Butter & Powder Blue (Light) */
+html[data-palette="citron"][data-mode="light"] {
+  --bg-page: #FAF6E8;
+  --bg-dot: #E5DEC4;
+  --s-well: 243 238 221;
+  --s-card: 255 255 255;
+  --s-pill: 247 243 230;
+  --s-border-soft: 229 222 198;
+  --s-border: 209 201 175;
+  --s-border-strong: 184 175 148;
+  --s-water: 227 237 244;
+  --s-water-miss: 214 227 237;
+  --s-water-border: 197 216 230;
+  --c-accent: 232 197 71;
+  --c-accent-hover: 220 183 54;
+  --c-accent-text: 122 92 12;
+}
+
+/* Palette 3: Soft Mint & Warm Sand (Light) */
+html[data-palette="mint"][data-mode="light"] {
+  --bg-page: #EEF4F0;
+  --bg-dot: #D1DFD6;
+  --s-well: 228 237 231;
+  --s-card: 251 250 246;
+  --s-pill: 236 243 238;
+  --s-border-soft: 211 224 216;
+  --s-border: 190 207 197;
+  --s-border-strong: 164 184 172;
+  --s-water: 218 235 227;
+  --s-water-miss: 205 226 216;
+  --s-water-border: 186 214 202;
+  --c-accent: 114 173 147;
+  --c-accent-hover: 98 158 132;
+  --c-accent-text: 38 99 73;
+  --c-cta-ink: 255 255 255;
+}
+
+/* Palette 4: Peach Blossom & Pebble (Light) */
+html[data-palette="peach"][data-mode="light"] {
+  --bg-page: #FAF3EE;
+  --bg-dot: #E6D8CE;
+  --s-well: 243 233 226;
+  --s-card: 255 253 251;
+  --s-pill: 247 239 234;
+  --s-border-soft: 230 216 207;
+  --s-border: 212 195 184;
+  --s-border-strong: 188 169 157;
+  --s-water: 230 239 242;
+  --s-water-miss: 218 230 234;
+  --s-water-border: 201 218 224;
+  --c-accent: 228 150 118;
+  --c-accent-hover: 216 134 100;
+  --c-accent-text: 148 70 40;
+  --c-cta-ink: 38 30 27;
+}
+
+/* Palette 5: Pastel Lavender & Cloud (Light) */
+html[data-palette="lavender"][data-mode="light"] {
+  --bg-page: #F4F2F8;
+  --bg-dot: #DDD8E8;
+  --s-well: 235 232 243;
+  --s-card: 253 252 255;
+  --s-pill: 241 239 248;
+  --s-border-soft: 220 215 232;
+  --s-border: 200 193 216;
+  --s-border-strong: 175 167 194;
+  --s-water: 227 235 245;
+  --s-water-miss: 215 226 239;
+  --s-water-border: 198 213 231;
+  --c-accent: 164 149 209;
+  --c-accent-hover: 149 132 198;
+  --c-accent-text: 88 70 140;
+  --c-cta-ink: 32 28 42;
+}
+
+/* =========================================================================
+   Cozy Matte Dark Modes (Warm Charcoal / Pebble — never cold neon navy!)
+   ========================================================================= */
+
+html[data-mode="dark"] {
+  --bg-page: #212524;
+  --bg-dot: #2E3533;
+  --s-well: 28 33 31;
+  --s-card: 41 47 45;
+  --s-pill: 49 56 54;
+  --s-border-soft: 60 69 66;
+  --s-border: 76 87 83;
+  --s-border-strong: 98 111 106;
+  --s-water: 37 51 47;
+  --s-water-miss: 32 43 40;
+  --s-water-border: 53 72 67;
+  --s-rock: 69 78 74;
+  --s-rock-border: 88 99 94;
+
+  --c-ink: 237 234 224;
+  --c-ink-soft: 204 209 204;
+  --c-ink-muted: 158 168 163;
+  --c-ink-faint: 122 132 127;
+  --c-cta-ink: 29 33 31;
+
+  --c-accent: 222 192 91;
+  --c-accent-hover: 232 204 108;
+  --c-accent-text: 236 210 120;
+
+  --c-good: 117 168 144;
+  --c-good-text: 148 209 180;
+
+  --c-warm: 226 172 87;
+  --c-warm-text: 240 198 128;
+
+  --c-hit: 223 126 99;
+  --c-hit-text: 242 162 140;
+  --c-sunk-bg: 76 41 34;
+  --c-sunk-border: 156 82 68;
+
+  --card-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+}
+
+html[data-palette="citron"][data-mode="dark"] {
+  --bg-page: #222428;
+  --bg-dot: #30343B;
+  --s-well: 28 31 36;
+  --s-card: 42 46 53;
+  --s-pill: 50 55 63;
+  --s-border-soft: 62 68 78;
+  --s-border: 79 86 98;
+  --s-border-strong: 100 108 122;
+  --s-water: 37 48 59;
+  --s-water-miss: 32 41 50;
+  --s-water-border: 54 70 86;
+}
+
+html[data-palette="mint"][data-mode="dark"] {
+  --bg-page: #1E2422;
+  --bg-dot: #2B3531;
+  --s-well: 25 31 29;
+  --s-card: 38 46 43;
+  --s-pill: 46 56 52;
+  --s-border-soft: 57 69 64;
+  --s-border: 74 89 82;
+  --s-border-strong: 94 112 104;
+  --s-water: 34 50 44;
+  --s-water-miss: 29 42 37;
+  --s-water-border: 50 72 64;
+  --c-accent: 124 184 157;
+  --c-accent-hover: 142 198 173;
+  --c-accent-text: 158 214 189;
+}
+
+html[data-palette="peach"][data-mode="dark"] {
+  --bg-page: #252221;
+  --bg-dot: #36312F;
+  --s-well: 31 28 27;
+  --s-card: 46 41 40;
+  --s-pill: 55 49 48;
+  --s-border-soft: 69 61 59;
+  --s-border: 87 77 75;
+  --s-border-strong: 109 97 94;
+  --s-water: 41 49 54;
+  --s-water-miss: 35 42 46;
+  --s-water-border: 58 70 77;
+  --c-accent: 226 156 126;
+  --c-accent-hover: 235 171 144;
+  --c-accent-text: 242 184 159;
+}
+
+html[data-palette="lavender"][data-mode="dark"] {
+  --bg-page: #232229;
+  --bg-dot: #33313C;
+  --s-well: 29 28 35;
+  --s-card: 43 41 51;
+  --s-pill: 52 50 62;
+  --s-border-soft: 65 62 77;
+  --s-border: 83 79 98;
+  --s-border-strong: 105 100 123;
+  --s-water: 40 48 61;
+  --s-water-miss: 34 41 52;
+  --s-water-border: 57 68 86;
+  --c-accent: 178 164 222;
+  --c-accent-hover: 192 180 232;
+  --c-accent-text: 204 193 240;
+}
+
 @layer base {
   html,
   body,
@@ -10,10 +238,41 @@
   }
 
   body {
-    background-color: #09111e;
-    background-image: radial-gradient(ellipse at 50% 0%, #13253e 0%, #09111e 72%);
-    color: #f1f5f9;
+    background-color: var(--bg-page);
+    background-image: radial-gradient(var(--bg-dot) 0.85px, transparent 0.85px);
+    background-size: 18px 18px;
+    color: rgb(var(--c-ink));
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
+}
+
+/* Crisp dark charcoal ink on light matte paper surfaces */
+html[data-mode="light"] .text-white {
+  color: rgb(var(--c-ink));
+}
+html[data-mode="light"] .bg-rose-500.text-white,
+html[data-mode="light"] .bg-amber-700.text-white {
+  color: #ffffff;
+}
+
+/* Replace heavy dark drop-shadows with clean matte boardgame elevation */
+.shadow-2xl,
+.shadow-xl,
+.shadow-lg {
+  box-shadow: var(--card-shadow) !important;
+}
+
+/* Tactile Sea-Glass Water Cells */
+.sea-cell {
+  background-color: rgb(var(--s-water));
+  border-color: rgb(var(--s-water-border));
+}
+.sea-cell-hover:hover {
+  filter: brightness(0.97);
+}
+.sea-cell-miss {
+  background-color: rgb(var(--s-water-miss));
+  border-color: rgb(var(--s-water-border));
 }
 
 @keyframes boardShake {
@@ -27,10 +286,10 @@
 
 @keyframes blastShockwave {
   0% {
-    box-shadow: 0 0 0 0 rgba(251, 146, 60, 0.9), inset 0 0 12px rgba(239, 68, 68, 0.9);
+    box-shadow: 0 0 0 0 rgba(222, 116, 86, 0.75);
   }
   100% {
-    box-shadow: 0 0 0 12px rgba(251, 146, 60, 0), inset 0 0 2px rgba(239, 68, 68, 0);
+    box-shadow: 0 0 0 10px rgba(222, 116, 86, 0);
   }
 }
 
@@ -48,12 +307,12 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0b1524;
+  background: rgb(var(--s-well));
 }
 ::-webkit-scrollbar-thumb {
-  background: #233856;
+  background: rgb(var(--s-border));
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #35547e;
+  background: rgb(var(--s-border-strong));
 }

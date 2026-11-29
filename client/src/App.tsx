@@ -259,8 +259,13 @@ export function App() {
         if (outcome.collectedWeapons.length > 0 && outcome.shooterSlot === mySlot) {
           const names = outcome.collectedWeapons
             .map((w) => WEAPON_DEFINITIONS[w].shortName)
-            .join(', ');
-          pushAlert('teal', `Tiếp tế đạn thành công: +${names}`);
+            .join(' + ');
+          pushAlert(
+            outcome.collectedWeapons.length >= 2 ? 'amber' : 'teal',
+            outcome.collectedWeapons.length >= 2
+              ? `Hòm May Mắn x${outcome.collectedWeapons.length}! Nhặt liền: +${names}`
+              : `Nhặt đạn bí ẩn thành công: +${names}`
+          );
         }
       }, 130);
     },

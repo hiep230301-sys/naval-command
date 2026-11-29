@@ -1,22 +1,25 @@
-# Naval Command — Hải Chiến Tọa Độ Chiến Thuật Online
+# Naval Command with Citron — Hải Chiến Tọa Độ Chiến Thuật Online
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-38bdf8.svg)](./LICENSE)
-[![Audio: CC0 Public Domain](https://img.shields.io/badge/Audio-CC0%201.0-14b8a6.svg)](./THIRD_PARTY_NOTICES.md)
-[![Live Demo](https://img.shields.io/badge/Play%20Online-naval--command--online.onrender.com-10b981.svg)](https://naval-command-online.onrender.com)
+[![License: MIT](https://img.shields.io/badge/License-MIT-E5C146.svg)](./LICENSE)
+[![Audio: CC0 Public Domain](https://img.shields.io/badge/Audio-CC0%201.0-7BAE96.svg)](./THIRD_PARTY_NOTICES.md)
+[![Live Demo](https://img.shields.io/badge/Play%20Online-naval--command--online.onrender.com-76ADA8.svg)](https://naval-command-online.onrender.com)
+
+> **Hãy có những phút giây thú vị và vui vẻ cùng với đồng đội của bạn! Merci**
 
 👉 **Chơi trực tuyến ngay tại:** [https://naval-command-online.onrender.com](https://naval-command-online.onrender.com) *(Hỗ trợ cả Máy tính & Điện thoại — Mở được ngay cả khi máy cá nhân đã tắt)*
 
-**Naval Command** là tựa game đối kháng chiến thuật tọa độ thời gian thực **2 người Online & Đấu với Máy (AI)** trên trình duyệt web, thiết kế theo tông màu Hải Quân tối giản hiện đại, gọn trong 1 màn hình và tích hợp cơ chế chống gian lận phía máy chủ (*Authoritative WebSocket Server*).
+**Naval Command with Citron** là tựa game đối kháng chiến thuật tọa độ thời gian thực **2 người Online & Đấu với Máy (AI)** trên trình duyệt web, thiết kế theo phong cách Boardgame Giấy Nhám Pastel tinh tế (hỗ trợ **Chế độ Sáng / Tối** cùng **5 bảng màu Pastel thủ công**) và tích hợp cơ chế chống gian lận phía máy chủ (*Authoritative WebSocket Server*).
 
 ---
 
 ## Điểm Nhấn Gameplay
 
-* **3 Quy Mô Vùng Biển Cân Bằng**:
-  * `12×12` (*Giao Tranh Nhanh*): 6 Tàu (22 ô) • 10 Đá ngầm ẩn • 3 Thuỷ lôi • 10 Pháo đặc biệt khởi đầu.
-  * `16×16` (*Chiến Thuật Chuẩn*): 9 Tàu (37 ô) • 18 Đá ngầm ẩn • 5 Thuỷ lôi • 17 Pháo đặc biệt khởi đầu.
-  * `20×20` (*Đại Hải Chiến*): 13 Tàu (53 ô) • 30 Đá ngầm ẩn • 8 Thuỷ lôi • 27 Pháo đặc biệt khởi đầu.
-  * **Đồng hồ Lượt 60s**: Không giới hạn tổng thời gian ván đấu (đấu tới khi tiêu diệt toàn bộ hạm đội đối phương); đứng im quá 60 giây không thao tác sẽ tự động bị bỏ qua lượt.
+* **3 Quy Mô Vùng Biển & Lối Chơi Săn Hòm Đạn Ngẫu Nhiên**:
+  * `12×12` (*Giao Tranh Nhanh*): 6 Tàu (22 ô) • 14 Hòm đạn ẩn • 3 Thuỷ lôi • Khởi đầu 1 Sonar + 1 Đạn đặc biệt ngẫu nhiên.
+  * `16×16` (*Chiến Thuật Chuẩn*): 9 Tàu (37 ô) • 24 Hòm đạn ẩn • 5 Thuỷ lôi • Khởi đầu 1 Sonar + 1 Đạn đặc biệt ngẫu nhiên.
+  * `20×20` (*Đại Hải Chiến*): 13 Tàu (53 ô) • 36 Hòm đạn ẩn • 8 Thuỷ lôi • Khởi đầu 1 Sonar + 1 Đạn đặc biệt ngẫu nhiên.
+  * **Hòm Đôi May Mắn (+2 Đạn)**: Khui trúng hòm bí ẩn dưới biển có tỉ lệ 35% nổ Jackpot nhận liền 2 quả đạn hạng nặng cùng lúc, kết hợp Kiện hàng Thả dù mỗi 2 lượt!
+  * **Đồng hồ Lượt 60s**: Không giới hạn tổng thời gian ván đấu; đứng im quá 60 giây không thao tác sẽ tự động bị bỏ qua lượt.
 * **8 Lớp Tàu Đa Hình Dạng & Nội Tại Chiến Thuật**:
   * Gồm các tàu chữ **L, T, Z, U, Khối `2×2`, Kép `2×3`, Tàu Ngầm `1×3`, Tuần Tiễu `1×2`** (xoay `90°`, lật đối xứng và cho phép đặt chạm sát nhau để đánh lạc hướng).
   * **Giáp Bọc Thép (2 HP)** trên Thiết giáp hạm `2×3`, **Liên Lạc Tiếp Tế** trên Trạm Radar `2×2`, và **Tàng Hình Thuỷ Âm** trên Tàu ngầm `1×3`.

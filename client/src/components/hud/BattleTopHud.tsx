@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Clock, HelpCircle, LogOut, MessageSquare, Trophy, WifiOff } from 'lucide-react';
 import { DIFFICULTY_LABELS, type ClientGameState } from '@naval-command/shared';
 import { AudioControlPopover } from './AudioControlPopover';
+import { ThemePickerPopover } from './ThemePickerPopover';
 import { NavalCrestIcon } from '../icons/TacticalIcons';
 
 export interface BattleTopHudProps {
@@ -130,6 +131,7 @@ export const BattleTopHud: React.FC<BattleTopHudProps> = ({
             </button>
           )}
 
+          <ThemePickerPopover />
           <AudioControlPopover />
 
           <button

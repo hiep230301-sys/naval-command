@@ -26,7 +26,7 @@ export const SHIP_DEFINITIONS: Record<ShipClassId, ShipDefinition> = {
     perk: 'armored_citadel',
     perkName: 'Giáp Bọc Thép (2 HP)',
     perkDescription: 'Đốt chỉ huy trung tâm chịu được 2 phát đạn mới bị phá huỷ.',
-    color: '#34d399',
+    color: '#7BAE96',
   },
   carrier_t: {
     classId: 'carrier_t',
@@ -40,7 +40,7 @@ export const SHIP_DEFINITIONS: Record<ShipClassId, ShipDefinition> = {
       { r: 2, c: 1 },
     ],
     perk: 'none',
-    color: '#2dd4bf',
+    color: '#76ADA8',
   },
   catamaran_u: {
     classId: 'catamaran_u',
@@ -54,7 +54,7 @@ export const SHIP_DEFINITIONS: Record<ShipClassId, ShipDefinition> = {
       { r: 1, c: 2 },
     ],
     perk: 'none',
-    color: '#38bdf8',
+    color: '#7EAAC4',
   },
   cruiser_l: {
     classId: 'cruiser_l',
@@ -67,7 +67,7 @@ export const SHIP_DEFINITIONS: Record<ShipClassId, ShipDefinition> = {
       { r: 2, c: 1 },
     ],
     perk: 'none',
-    color: '#10b981',
+    color: '#8BB381',
   },
   destroyer_z: {
     classId: 'destroyer_z',
@@ -80,7 +80,7 @@ export const SHIP_DEFINITIONS: Record<ShipClassId, ShipDefinition> = {
       { r: 1, c: 2 },
     ],
     perk: 'none',
-    color: '#22d3ee',
+    color: '#7FAEB8',
   },
   radar_2x2: {
     classId: 'radar_2x2',
@@ -95,7 +95,7 @@ export const SHIP_DEFINITIONS: Record<ShipClassId, ShipDefinition> = {
     perk: 'radar_uplink',
     perkName: 'Liên Lạc Tiếp Tế',
     perkDescription: 'Khi còn sống: Hòm Thả Dù tồn tại lâu hơn +1 lượt và hiển thị trước loại vũ khí bên trong.',
-    color: '#a3e635',
+    color: '#D8B95B',
   },
   submarine_1x3: {
     classId: 'submarine_1x3',
@@ -109,7 +109,7 @@ export const SHIP_DEFINITIONS: Record<ShipClassId, ShipDefinition> = {
     perk: 'stealth_sonar',
     perkName: 'Tàng Hình Thuỷ Âm',
     perkDescription: 'Vô hình hoàn toàn trước Đạn Quét Radar Sonar của đối phương.',
-    color: '#818cf8',
+    color: '#9C95C4',
   },
   patrol_1x2: {
     classId: 'patrol_1x2',
@@ -120,7 +120,7 @@ export const SHIP_DEFINITIONS: Record<ShipClassId, ShipDefinition> = {
       { r: 0, c: 1 },
     ],
     perk: 'none',
-    color: '#6ee7b7',
+    color: '#8CC0A8',
   },
 };
 
@@ -214,14 +214,14 @@ export const MAP_PRESETS: Record<MapSizeId, MapPreset> = {
   '12x12': {
     id: '12x12',
     label: 'Giao Tranh Nhanh (12×12)',
-    subtitle: '6 Tàu • 10 Đá ngầm ẩn • 3 Thuỷ lôi',
+    subtitle: '6 Tàu • 14 Hòm đạn ẩn • 3 Thuỷ lôi',
     boardSize: 12,
     matchDurationSeconds: 0,
     islandCount: 10,
     seaMineCount: 3,
-    hiddenCrateCount: 6,
-    airdropIntervalTurns: 3,
-    baseAirdropDurationTurns: 2,
+    hiddenCrateCount: 14,
+    airdropIntervalTurns: 2,
+    baseAirdropDurationTurns: 3,
     fleet: buildFleetSpecs([
       ['carrier_t', 1],
       ['radar_2x2', 1],
@@ -232,24 +232,24 @@ export const MAP_PRESETS: Record<MapSizeId, MapPreset> = {
     ]),
     startingWeapons: {
       standard: -1,
-      cross: 3,
-      torpedo: 2,
-      carpet: 1,
-      napalm: 2,
-      sonar: 2,
+      cross: 0,
+      torpedo: 0,
+      carpet: 0,
+      napalm: 0,
+      sonar: 1,
     },
   },
   '16x16': {
     id: '16x16',
     label: 'Chiến Thuật Chuẩn (16×16)',
-    subtitle: '9 Tàu • 18 Đá ngầm ẩn • 5 Thuỷ lôi',
+    subtitle: '9 Tàu • 24 Hòm đạn ẩn • 5 Thuỷ lôi',
     boardSize: 16,
     matchDurationSeconds: 0,
     islandCount: 18,
     seaMineCount: 5,
-    hiddenCrateCount: 10,
-    airdropIntervalTurns: 3,
-    baseAirdropDurationTurns: 2,
+    hiddenCrateCount: 24,
+    airdropIntervalTurns: 2,
+    baseAirdropDurationTurns: 3,
     fleet: buildFleetSpecs([
       ['dreadnought_2x3', 1],
       ['carrier_t', 1],
@@ -262,24 +262,24 @@ export const MAP_PRESETS: Record<MapSizeId, MapPreset> = {
     ]),
     startingWeapons: {
       standard: -1,
-      cross: 5,
-      torpedo: 4,
-      carpet: 2,
-      napalm: 3,
-      sonar: 3,
+      cross: 0,
+      torpedo: 0,
+      carpet: 0,
+      napalm: 0,
+      sonar: 1,
     },
   },
   '20x20': {
     id: '20x20',
     label: 'Đại Hải Chiến (20×20)',
-    subtitle: '13 Tàu • 30 Đá ngầm ẩn • 8 Thuỷ lôi',
+    subtitle: '13 Tàu • 36 Hòm đạn ẩn • 8 Thuỷ lôi',
     boardSize: 20,
     matchDurationSeconds: 0,
     islandCount: 30,
     seaMineCount: 8,
-    hiddenCrateCount: 16,
+    hiddenCrateCount: 36,
     airdropIntervalTurns: 2,
-    baseAirdropDurationTurns: 2,
+    baseAirdropDurationTurns: 3,
     fleet: buildFleetSpecs([
       ['dreadnought_2x3', 2],
       ['carrier_t', 2],
@@ -292,11 +292,11 @@ export const MAP_PRESETS: Record<MapSizeId, MapPreset> = {
     ]),
     startingWeapons: {
       standard: -1,
-      cross: 8,
-      torpedo: 6,
-      carpet: 4,
-      napalm: 4,
-      sonar: 5,
+      cross: 0,
+      torpedo: 0,
+      carpet: 0,
+      napalm: 0,
+      sonar: 1,
     },
   },
 };
@@ -342,12 +342,12 @@ export const DIFFICULTY_LABELS = {
 } as const;
 
 export const AVATAR_BADGE_COLORS: readonly string[] = [
-  '#38bdf8',
-  '#34d399',
-  '#f59e0b',
-  '#f43f5e',
-  '#a78bfa',
-  '#22d3ee',
+  '#E5C146',
+  '#7BAE96',
+  '#DE7E64',
+  '#7EAAC4',
+  '#A598C7',
+  '#DF9F67',
 ] as const;
 
 export function getRankTitleForElo(elo: number): string {

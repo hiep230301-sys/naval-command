@@ -27,6 +27,7 @@ import {
   type Rotation,
 } from '@naval-command/shared';
 import { AudioControlPopover } from '../hud/AudioControlPopover';
+import { ThemePickerPopover } from '../hud/ThemePickerPopover';
 import { useViewportSize } from '../../hooks/useViewportSize';
 import {
   ArmorShieldIcon,
@@ -435,6 +436,7 @@ export const PlacementView: React.FC<PlacementViewProps> = ({
             </button>
           )}
 
+          <ThemePickerPopover />
           <AudioControlPopover />
 
           <button
@@ -503,7 +505,7 @@ export const PlacementView: React.FC<PlacementViewProps> = ({
                         const isMine = mineSet.has(key);
                         const ghost = ghostPreview.get(key);
 
-                        let cellBg = 'bg-navy-950/90 hover:bg-navy-850 border-navy-800/80';
+                        let cellBg = 'sea-cell sea-cell-hover';
                         if (isIsland) {
                           cellBg = 'bg-slate-800/85 border-slate-700/80 cursor-not-allowed';
                         } else if (ghost) {

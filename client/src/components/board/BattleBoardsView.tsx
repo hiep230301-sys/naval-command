@@ -378,7 +378,7 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
                         lastShotSet.has(key);
                       const revealedEnemy = revealedEnemyMap.get(key);
 
-                      let bg = 'bg-navy-950/90 border-navy-800/80';
+                      let bg = 'sea-cell sea-cell-hover';
                       if (status === 'island') {
                         bg = 'bg-slate-800/85 border-slate-700/80 cursor-not-allowed';
                       } else if (status === 'sunk') {
@@ -390,7 +390,7 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
                       } else if (status === 'mine_triggered') {
                         bg = 'bg-orange-500/25 border-orange-400/70';
                       } else if (status === 'miss') {
-                        bg = 'bg-navy-900/70 border-navy-800/70';
+                        bg = 'sea-cell-miss';
                       } else if (revealedEnemy) {
                         bg = 'bg-sky-500/20 border-sky-400/50';
                       }
@@ -593,7 +593,7 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
                         gameState.lastShot?.shooterSlot !== gameState.mySlot &&
                         lastShotSet.has(key);
 
-                      let bg = 'bg-navy-950/90 border-navy-800/70';
+                      let bg = overlay === 'enemy_miss' ? 'sea-cell-miss' : 'sea-cell';
                       let style: React.CSSProperties = { width: ownCellPx, height: ownCellPx };
 
                       if (isIsland) {

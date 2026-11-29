@@ -25,6 +25,7 @@ import {
 } from '@naval-command/shared';
 import { soundEngine } from '../../audio/soundEngine';
 import { AudioControlPopover } from '../hud/AudioControlPopover';
+import { ThemePickerPopover } from '../hud/ThemePickerPopover';
 import { NavalCrestIcon } from '../icons/TacticalIcons';
 
 export interface CommandLobbyProps {
@@ -104,9 +105,6 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
     (sum, s) => sum + SHIP_DEFINITIONS[s.classId].baseOffsets.length,
     0
   );
-  const totalSpecialAmmo = Object.entries(preset.startingWeapons)
-    .filter(([k]) => k !== 'standard')
-    .reduce((sum, [, v]) => sum + Math.max(0, v), 0);
 
   const validName = authUser ? authUser.displayName : callsign.trim() || 'Chỉ Huy';
 
@@ -172,7 +170,7 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
           </div>
           <div className="min-w-0">
             <h1 className="text-sm sm:text-lg font-bold tracking-tight text-white leading-none truncate">
-              NAVAL COMMAND
+              Naval Command with Citron
             </h1>
             <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 truncate">
               Hải chiến tọa độ chiến thuật
@@ -243,12 +241,20 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
             </button>
           )}
 
+          <ThemePickerPopover />
           <AudioControlPopover />
         </div>
       </header>
 
       {/* Center Stage */}
-      <main className="max-w-lg w-full mx-auto my-auto py-4">
+      <main className="max-w-lg w-full mx-auto my-auto py-4 space-y-3">
+        {/* Warm Welcome Tagline */}
+        <div className="text-center px-2">
+          <p className="text-xs sm:text-sm font-medium text-slate-300 leading-relaxed">
+            Hãy có những phút giây thú vị và vui vẻ cùng với đồng đội của bạn! <strong className="text-sky-300">Merci</strong>
+          </p>
+        </div>
+
         <div className="bg-navy-900/95 border border-navy-700/80 rounded-2xl shadow-2xl p-4 sm:p-6 space-y-4">
           {/* Commander Account Card (Locked Name when Logged In, or Guest Input + Login CTA) */}
           {authUser ? (
@@ -414,7 +420,7 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
                             </span>
                           </div>
                           <div className="text-[11px] text-slate-400 mt-0.5">
-                            {p.islandCount} đá • {p.seaMineCount} mìn
+                            {p.hiddenCrateCount} hòm đạn • {p.seaMineCount} mìn
                           </div>
                         </button>
                       );
@@ -494,13 +500,13 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
                     Hạm đội: <strong className="text-white">{preset.fleet.length} tàu ({totalCells} ô)</strong>
                   </div>
                   <div className="py-1 rounded-lg bg-navy-900/70">
-                    Đá ẩn: <strong className="text-white">{preset.islandCount} ô</strong>
+                    Hòm đạn ẩn: <strong className="text-amber-300">{preset.hiddenCrateCount} hòm</strong>
                   </div>
                   <div className="py-1 rounded-lg bg-navy-900/70">
-                    Thuỷ lôi: <strong className="text-amber-300">{preset.seaMineCount} quả</strong>
+                    Thuỷ lôi: <strong className="text-white">{preset.seaMineCount} quả</strong>
                   </div>
                   <div className="py-1 rounded-lg bg-navy-900/70">
-                    Đạn ĐB: <strong className="text-sky-300">{totalSpecialAmmo} quả</strong>
+                    Vốn đầu: <strong className="text-sky-300">1 Sonar + 1 Ngẫu nhiên</strong>
                   </div>
                 </div>
               </>

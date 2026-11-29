@@ -551,8 +551,12 @@ export class GameRoom {
     this.winReason = undefined;
     this.pendingSymmetricAirdropForSlot = null;
 
+    const starterOffensivePool: WeaponId[] = ['cross', 'torpedo', 'napalm', 'carpet'];
     for (const p of [p0, p1]) {
       p.weapons = { ...preset.startingWeapons };
+      const randomStarter =
+        starterOffensivePool[Math.floor(this.rng() * starterOffensivePool.length)];
+      p.weapons[randomStarter] = (p.weapons[randomStarter] ?? 0) + 1;
       p.myBoardHits = this.createEmptyBoardHits(preset.boardSize);
       p.targetGrid = this.createInitialTargetGrid(preset.boardSize);
       p.sonarScans = [];
@@ -891,14 +895,22 @@ export class GameRoom {
       const hiddenCrate = defender.hiddenCrates.find((hc) => !hc.collected && coordsEqual(hc.coord, pt));
       if (hiddenCrate) {
         hiddenCrate.collected = true;
-        const reward = this.pickWeightedLootWeapon();
-        shooter.weapons[reward] = (shooter.weapons[reward] ?? 0) + 1;
-        collectedWeapons.push(reward);
+        const isLuckyDouble = this.rng() < 0.35;
+        const rewards: WeaponId[] = isLuckyDouble
+          ? [this.pickWeightedLootWeapon(), this.pickWeightedLootWeapon()]
+          : [this.pickWeightedLootWeapon()];
+        for (const rw of rewards) {
+          shooter.weapons[rw] = (shooter.weapons[rw] ?? 0) + 1;
+          collectedWeapons.push(rw);
+        }
         shooter.targetGrid[pt.r][pt.c] = 'crate_collected';
         impactedCells.push({ coord: pt, result: 'crate_collected' });
+        const rewardNames = rewards.map((w) => WEAPON_DEFINITIONS[w].shortName).join(' + ');
         this.appendLog(
           'crate',
-          `📦 ${shooter.name} trục vớt Hòm Vũ Khí Chìm tại ${formatCoordLabel(pt)}: +1 ${WEAPON_DEFINITIONS[reward].shortName}!`,
+          isLuckyDouble
+            ? `🎁 Hòm Đôi May Mắn! ${shooter.name} mở trúng hòm kho báu tại ${formatCoordLabel(pt)}, nhận liền +2 đạn: ${rewardNames}!`
+            : `📦 ${shooter.name} vớt trúng Hòm Bí Ẩn tại ${formatCoordLabel(pt)}: +1 ${rewardNames}!`,
           slot
         );
         continue;
