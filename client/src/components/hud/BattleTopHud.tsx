@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Clock, HelpCircle, LogOut, MessageSquare, Timer, Trophy, WifiOff } from 'lucide-react';
+import { Clock, HelpCircle, LogOut, MessageSquare, Trophy, WifiOff } from 'lucide-react';
 import { DIFFICULTY_LABELS, type ClientGameState } from '@naval-command/shared';
 import { AudioControlPopover } from './AudioControlPopover';
 import { NavalCrestIcon } from '../icons/TacticalIcons';
@@ -11,12 +11,6 @@ export interface BattleTopHudProps {
   onOpenGuide?: () => void;
   onOpenScoreHistory?: () => void;
   onLeaveRoom: () => void;
-}
-
-function formatMmSs(totalSeconds: number): string {
-  const mins = Math.floor(totalSeconds / 60);
-  const secs = totalSeconds % 60;
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
 export const BattleTopHud: React.FC<BattleTopHudProps> = ({
@@ -35,7 +29,7 @@ export const BattleTopHud: React.FC<BattleTopHudProps> = ({
     setNowMs(Date.now());
     const id = window.setInterval(() => setNowMs(Date.now()), 200);
     return () => window.clearInterval(id);
-  }, [gameState.phase, gameState.turnDeadlineMs, gameState.matchDeadlineMs]);
+  }, [gameState.phase, gameState.turnDeadlineMs]);
 
   useEffect(() => {
     if (!confirmLeave) return;
@@ -67,31 +61,12 @@ export const BattleTopHud: React.FC<BattleTopHudProps> = ({
     ? Math.max(0, Math.ceil(((gameState.turnDeadlineMs ?? 0) - nowMs) / 1000))
     : null;
 
-  const hasMatchTimer = gameState.phase === 'battle' && gameState.matchDeadlineMs !== null;
-  const matchRemainingSec = hasMatchTimer
-    ? Math.max(0, Math.ceil(((gameState.matchDeadlineMs ?? 0) - nowMs) / 1000))
-    : null;
-
   return (
     <header className="shrink-0 px-2.5 sm:px-5 py-1.5 sm:py-2 bg-navy-900/95 border-b border-navy-800 space-y-1.5">
-      {/* Row 1: Match Clock, Room/Turn, Score & Utility Buttons — ALL visible on both Mobile & Desktop */}
+      {/* Row 1: Room/Turn, Score & Utility Buttons — ALL visible on both Mobile & Desktop */}
       <div className="flex items-center justify-between gap-1.5">
         <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
           <NavalCrestIcon className="w-4 h-4 text-sky-400 hidden sm:block shrink-0" />
-
-          {matchRemainingSec !== null && (
-            <div
-              title="Tổng thời gian hiệp đấu"
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-mono text-[11px] sm:text-xs font-bold ${
-                matchRemainingSec <= 30
-                  ? 'bg-rose-500/20 border-rose-400 text-rose-200 animate-pulse'
-                  : 'bg-navy-950 border-navy-700 text-amber-300'
-              }`}
-            >
-              <Timer className="w-3 h-3 shrink-0" />
-              <span>{formatMmSs(matchRemainingSec)}</span>
-            </div>
-          )}
 
           <span className="px-2 py-0.5 rounded-md bg-navy-950 border border-navy-800 text-[11px] sm:text-xs font-medium text-slate-200">
             Lượt {gameState.turnNumber}

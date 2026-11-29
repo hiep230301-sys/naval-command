@@ -53,7 +53,9 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
   const isGameOver = gameState.phase === 'game_over';
   const isMyTurn = isBattle && gameState.activeSlot === gameState.mySlot;
 
-  const [mobileTab, setMobileTab] = useState<'target' | 'own'>('target');
+  const [mobileTab, setMobileTab] = useState<'target' | 'own'>(() =>
+    isBattle && !isMyTurn ? 'own' : 'target'
+  );
   const [hoverCoord, setHoverCoord] = useState<Coord | null>(null);
   const [hoverSonarCenter, setHoverSonarCenter] = useState<Coord | null>(null);
   const [shakeTarget, setShakeTarget] = useState<boolean>(false);
@@ -62,6 +64,27 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
     mineByEnemyOnMe: boolean;
     revealedCoord?: Coord;
   } | null>(null);
+
+  // Auto-switch view: My turn -> Enemy Waters ('target'); Turn ended -> Home Fleet ('own')
+  useEffect(() => {
+    if (isGameOver) {
+      setMobileTab('target');
+      return;
+    }
+    if (!isBattle) return;
+
+    if (isMyTurn) {
+      const delayMs =
+        gameState.lastShot && gameState.lastShot.shooterSlot !== gameState.mySlot ? 520 : 0;
+      const t = window.setTimeout(() => setMobileTab('target'), delayMs);
+      return () => window.clearTimeout(t);
+    } else {
+      const delayMs =
+        gameState.lastShot && gameState.lastShot.shooterSlot === gameState.mySlot ? 420 : 0;
+      const t = window.setTimeout(() => setMobileTab('own'), delayMs);
+      return () => window.clearTimeout(t);
+    }
+  }, [isBattle, isGameOver, isMyTurn, gameState.mySlot]);
 
   useEffect(() => {
     const shot = gameState.lastShot;
@@ -507,7 +530,11 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
         <div
           className={`${
             mobileTab === 'own' ? 'flex' : 'hidden lg:flex'
-          } flex-col bg-navy-900/95 border border-navy-700/80 rounded-2xl p-3 sm:p-4 shadow-xl max-w-md ${
+          } flex-col bg-navy-900/95 border ${
+            isBattle && !isMyTurn
+              ? 'border-amber-400/50 shadow-amber-500/10'
+              : 'border-navy-700/80'
+          } rounded-2xl p-3 sm:p-4 shadow-xl lg:max-w-md ${
             shakeOwn ? 'animate-board-shake' : ''
           }`}
         >
@@ -562,6 +589,9 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
                       const mineTriggered = ownMineMap.get(key);
                       const overlay = gameState.myBoardHits[r]?.[c] ?? 'none';
                       const ownDrop = ownAirdrops.get(key);
+                      const isRecentEnemyImpact =
+                        gameState.lastShot?.shooterSlot !== gameState.mySlot &&
+                        lastShotSet.has(key);
 
                       let bg = 'bg-navy-950/90 border-navy-800/70';
                       let style: React.CSSProperties = { width: ownCellPx, height: ownCellPx };
@@ -589,6 +619,13 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
 
                       if (overlay === 'revealed_by_mine') {
                         bg += ' ring-1 ring-inset ring-amber-300';
+                      }
+
+                      if (isRecentEnemyImpact) {
+                        bg +=
+                          ownShip || mineTriggered
+                            ? ' ring-2 ring-inset ring-orange-300 animate-blast-cell'
+                            : ' ring-2 ring-inset ring-sky-300';
                       }
 
                       return (

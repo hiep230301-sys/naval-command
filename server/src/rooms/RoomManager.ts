@@ -6,10 +6,12 @@ import {
   type ClientToServerEvents,
   type MapSizeId,
   type RoomConfig,
+  type RoomRoundRecord,
   type ServerToClientEvents,
   type SessionEstablishedPayload,
   type ShotOutcomeSummary,
 } from '@naval-command/shared';
+import type { AccountStore } from '../auth/AccountStore.js';
 import { GameRoom, sanitizeRoomConfig } from '../engine/GameRoom.js';
 
 export type TypedServer = Server<ClientToServerEvents, ServerToClientEvents>;
@@ -23,6 +25,8 @@ interface RoomMembership {
 interface QuickMatchEntry {
   socket: TypedSocket;
   playerName: string;
+  userId?: string;
+  elo?: number;
   preferredMapSize?: MapSizeId;
   queuedAt: number;
 }
@@ -40,6 +44,7 @@ function sanitizePlayerName(raw: unknown, fallback: string): string {
 
 export class RoomManager {
   private readonly io: TypedServer;
+  private readonly accountStore?: AccountStore;
   private readonly rooms = new Map<string, GameRoom>();
   private readonly socketToMember = new Map<string, RoomMembership>();
   private readonly disconnectTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -47,12 +52,31 @@ export class RoomManager {
   private readonly radioTimestamps = new Map<string, number[]>();
   private readonly cleanupHandle: ReturnType<typeof setInterval>;
 
-  constructor(io: TypedServer) {
+  constructor(io: TypedServer, accountStore?: AccountStore) {
     this.io = io;
+    this.accountStore = accountStore;
     this.cleanupHandle = setInterval(() => {
       this.sweepStaleRooms();
     }, CLEANUP_INTERVAL_MS);
     this.cleanupHandle.unref?.();
+  }
+
+  private resolvePlayerIdentity(
+    rawName: unknown,
+    authToken: string | undefined,
+    fallback: string
+  ): { playerName: string; userId?: string; elo?: number } {
+    const authUser = this.accountStore?.verifyToken(authToken);
+    if (authUser) {
+      return {
+        playerName: authUser.displayName,
+        userId: authUser.id,
+        elo: authUser.elo,
+      };
+    }
+    return {
+      playerName: sanitizePlayerName(rawName, fallback),
+    };
   }
 
   public getRoomCount(): number {
@@ -83,14 +107,20 @@ export class RoomManager {
         this.removeFromQueue(socket.id);
         this.leaveCurrentRoomIfAny(socket.id);
 
-        const playerName = sanitizePlayerName(payload?.playerName, 'Đô Đốc 1');
+        const identity = this.resolvePlayerIdentity(
+          payload?.playerName,
+          payload?.authToken,
+          'Đô Đốc 1'
+        );
         const config = sanitizeRoomConfig(payload?.config, DEFAULT_ROOM_CONFIG);
         const roomCode = this.generateUniqueRoomCode();
         const sessionToken = randomUUID();
 
         const room = this.instantiateRoom({
           roomCode,
-          hostName: playerName,
+          hostName: identity.playerName,
+          hostUserId: identity.userId,
+          hostElo: identity.elo,
           hostSessionToken: sessionToken,
           hostSocketId: socket.id,
           config,
@@ -142,10 +172,16 @@ export class RoomManager {
         this.removeFromQueue(socket.id);
         this.leaveCurrentRoomIfAny(socket.id);
 
-        const playerName = sanitizePlayerName(payload?.playerName, 'Đô Đốc 2');
+        const identity = this.resolvePlayerIdentity(
+          payload?.playerName,
+          payload?.authToken,
+          'Đô Đốc 2'
+        );
         const sessionToken = randomUUID();
         const joinRes = room.joinSecondPlayer({
-          name: playerName,
+          name: identity.playerName,
+          userId: identity.userId,
+          elo: identity.elo,
           sessionToken,
           socketId: socket.id,
         });
@@ -176,7 +212,11 @@ export class RoomManager {
         this.leaveCurrentRoomIfAny(socket.id);
         this.pruneDisconnectedFromQueue();
 
-        const playerName = sanitizePlayerName(payload?.playerName, 'Đô Đốc');
+        const identity = this.resolvePlayerIdentity(
+          payload?.playerName,
+          payload?.authToken,
+          'Đô Đốc'
+        );
         const preferredMapSize = payload?.preferredMapSize;
 
         let peerIdx = this.quickMatchQueue.findIndex(
@@ -197,7 +237,7 @@ export class RoomManager {
             mapSize: chosenMapSize,
             vsAi: false,
             difficulty: 'standard',
-            turnTimerSeconds: 30,
+            turnTimerSeconds: 60,
           });
 
           const roomCode = this.generateUniqueRoomCode();
@@ -207,13 +247,17 @@ export class RoomManager {
           const room = this.instantiateRoom({
             roomCode,
             hostName: peer.playerName,
+            hostUserId: peer.userId,
+            hostElo: peer.elo,
             hostSessionToken: peerToken,
             hostSocketId: peer.socket.id,
             config,
           });
 
           const joinRes = room.joinSecondPlayer({
-            name: playerName,
+            name: identity.playerName,
+            userId: identity.userId,
+            elo: identity.elo,
             sessionToken: myToken,
             socketId: socket.id,
           });
@@ -248,7 +292,9 @@ export class RoomManager {
 
         this.quickMatchQueue.push({
           socket,
-          playerName,
+          playerName: identity.playerName,
+          userId: identity.userId,
+          elo: identity.elo,
           preferredMapSize,
           queuedAt: Date.now(),
         });
@@ -403,6 +449,8 @@ export class RoomManager {
   private instantiateRoom(params: {
     roomCode: string;
     hostName: string;
+    hostUserId?: string;
+    hostElo?: number;
     hostSessionToken: string;
     hostSocketId: string | null;
     config: RoomConfig;
@@ -413,8 +461,45 @@ export class RoomManager {
         onStateChanged: (r) => this.broadcastRoomState(r),
         onShotFired: (r, outcome) => this.broadcastShotFired(r, outcome),
         onRadioMessage: (r, entry) => this.broadcastRadioMessage(r, entry),
+        onRoundFinished: (r, record) => this.handleRoundFinished(r, record),
       },
     });
+  }
+
+  private handleRoundFinished(room: GameRoom, record: RoomRoundRecord): void {
+    if (!this.accountStore) return;
+    const p0 = room.players[0];
+    const p1 = room.players[1];
+    const eloSummary = this.accountStore.recordNavalMatchOutcome({
+      roomCode: room.roomCode,
+      mode: room.config.vsAi ? 'ai' : 'online',
+      mapSize: room.config.mapSize,
+      roundNumber: record.roundNumber,
+      turnsPlayed: record.turnsPlayed,
+      winnerSlot: record.winnerSlot,
+      winReason: record.winReason,
+      slot0: {
+        userId: p0.userId,
+        name: p0.name,
+        damage: record.slot0Damage,
+      },
+      slot1: {
+        userId: p1?.userId,
+        name: p1?.name ?? 'Đối phương',
+        damage: record.slot1Damage,
+      },
+    });
+
+    if (eloSummary.slot0EloDelta !== undefined) {
+      record.slot0EloDelta = eloSummary.slot0EloDelta;
+      record.slot0EloAfter = eloSummary.slot0EloAfter;
+      p0.elo = eloSummary.slot0EloAfter;
+    }
+    if (eloSummary.slot1EloDelta !== undefined && p1) {
+      record.slot1EloDelta = eloSummary.slot1EloDelta;
+      record.slot1EloAfter = eloSummary.slot1EloAfter;
+      p1.elo = eloSummary.slot1EloAfter;
+    }
   }
 
   private getMemberContext(socketId: string): { room: GameRoom; slot: 0 | 1 } | null {

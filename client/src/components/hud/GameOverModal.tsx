@@ -41,6 +41,17 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
       ? gameState.scoreSummary?.slot1Sunk ?? 0
       : gameState.scoreSummary?.slot0Sunk ?? 0;
 
+  const latestRound =
+    gameState.seriesScore.rounds[gameState.seriesScore.rounds.length - 1];
+  const myEloDelta =
+    latestRound && gameState.mySlot === 0
+      ? latestRound.slot0EloDelta
+      : latestRound?.slot1EloDelta;
+  const myEloAfter =
+    latestRound && gameState.mySlot === 0
+      ? latestRound.slot0EloAfter
+      : latestRound?.slot1EloAfter;
+
   useEffect(() => {
     if (playedRef.current) return;
     playedRef.current = true;
@@ -99,6 +110,22 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             {isDraw ? 'Hoà kịch tính!' : won ? 'Chiến thắng!' : 'Hạm đội thất thủ'}
           </h2>
           <p className="text-xs text-slate-300 leading-relaxed">{subtitle}</p>
+          {myEloDelta !== undefined && myEloAfter !== undefined && !gameState.config.vsAi && (
+            <div className="pt-1">
+              <span
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border font-mono text-xs font-bold ${
+                  myEloDelta > 0
+                    ? 'bg-teal-500/15 border-teal-400/50 text-teal-300'
+                    : myEloDelta < 0
+                    ? 'bg-rose-500/15 border-rose-400/50 text-rose-300'
+                    : 'bg-slate-800 border-slate-700 text-slate-300'
+                }`}
+              >
+                <span>Rank ELO: {myEloAfter}</span>
+                <span>({myEloDelta >= 0 ? `+${myEloDelta}` : myEloDelta})</span>
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Room Series Score Banner */}

@@ -260,16 +260,16 @@ describe('GameRoom & TacticalAiBot Authoritative Engine', () => {
     expect(room.getClientStateForSlot(0).targetGrid[enemyReef.r][enemyReef.c]).toBe('island');
   });
 
-  it('enforces match duration presets (2/4/5 min) and resolves time_up winner by ship damage score', () => {
-    expect(MAP_PRESETS['12x12'].matchDurationSeconds).toBe(120);
-    expect(MAP_PRESETS['16x16'].matchDurationSeconds).toBe(240);
-    expect(MAP_PRESETS['20x20'].matchDurationSeconds).toBe(300);
+  it('disables whole-match time limit while keeping 60s per-turn idle timer active', () => {
+    expect(MAP_PRESETS['12x12'].matchDurationSeconds).toBe(0);
+    expect(MAP_PRESETS['16x16'].matchDurationSeconds).toBe(0);
+    expect(MAP_PRESETS['20x20'].matchDurationSeconds).toBe(0);
 
     const room = setupTwoPlayerBattle({ mapSize: '12x12', turnTimerSeconds: 60 }, 512);
-    expect(room.matchDeadlineMs).not.toBeNull();
+    expect(room.matchDeadlineMs).toBeNull();
     expect(room.turnDeadlineMs).not.toBeNull();
 
-    // Player 0 hits 1 enemy ship cell, then match clock expires
+    // Player 0 hits 1 enemy ship cell; manual tie-break helper still tracks damage accurately
     const enemyShipCell = room.players[1]!.ships[0].cells[0].coord;
     const hitRes = room.fireShot(0, { weaponId: 'standard', target: enemyShipCell });
     expect(hitRes.ok).toBe(true);

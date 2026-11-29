@@ -5,7 +5,10 @@ import {
   HelpCircle,
   History,
   Loader2,
+  LogIn,
+  ShieldCheck,
   Swords,
+  Trophy,
   User,
   Users,
 } from 'lucide-react';
@@ -18,6 +21,7 @@ import {
   type DifficultyMode,
   type MapSizeId,
   type RoomConfig,
+  type UserAccountPublic,
 } from '@naval-command/shared';
 import { soundEngine } from '../../audio/soundEngine';
 import { AudioControlPopover } from '../hud/AudioControlPopover';
@@ -32,6 +36,8 @@ export interface CommandLobbyProps {
   onCancelQuickMatch: () => void;
   onOpenGuide?: () => void;
   onOpenHistory?: () => void;
+  onOpenAccount?: () => void;
+  authUser?: UserAccountPublic | null;
   historyCount?: number;
 }
 
@@ -64,6 +70,8 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
   onCancelQuickMatch,
   onOpenGuide,
   onOpenHistory,
+  onOpenAccount,
+  authUser = null,
   historyCount = 0,
 }) => {
   const [mode, setMode] = useState<LobbyMode>(() => (initialJoinCode ? 'join' : 'vs_ai'));
@@ -92,7 +100,6 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
   };
 
   const preset = MAP_PRESETS[mapSize];
-  const matchMinutes = Math.round(preset.matchDurationSeconds / 60);
   const totalCells = preset.fleet.reduce(
     (sum, s) => sum + SHIP_DEFINITIONS[s.classId].baseOffsets.length,
     0
@@ -101,7 +108,7 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
     .filter(([k]) => k !== 'standard')
     .reduce((sum, [, v]) => sum + Math.max(0, v), 0);
 
-  const validName = callsign.trim() || 'Chỉ Huy';
+  const validName = authUser ? authUser.displayName : callsign.trim() || 'Chỉ Huy';
 
   const handleStart = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -174,6 +181,37 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {onOpenAccount && (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.play('click');
+                onOpenAccount();
+              }}
+              className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-semibold transition-colors ${
+                authUser
+                  ? 'bg-teal-500/15 hover:bg-teal-500/25 border-teal-400/40 text-teal-200'
+                  : 'bg-navy-850 hover:bg-navy-800 border-navy-700/80 text-slate-200'
+              }`}
+              title={authUser ? 'Mở hồ sơ tài khoản & bảo mật' : 'Đăng nhập hoặc tạo tài khoản'}
+            >
+              {authUser ? (
+                <>
+                  <ShieldCheck className="w-3.5 h-3.5 text-teal-300 shrink-0" />
+                  <span className="max-w-[84px] sm:max-w-[120px] truncate">{authUser.displayName}</span>
+                  <span className="hidden sm:inline font-mono text-[11px] text-amber-300">
+                    {authUser.elo}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <LogIn className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+                  <span>Đăng nhập</span>
+                </>
+              )}
+            </button>
+          )}
+
           {onOpenHistory && (
             <button
               type="button"
@@ -182,10 +220,12 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
                 onOpenHistory();
               }}
               className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-navy-850 hover:bg-navy-800 border border-navy-700/80 text-xs font-medium text-amber-300 transition-colors"
-              title="Xem lịch sử các trận đã đấu"
+              title="Xem lịch sử đấu & Bảng xếp hạng ELO"
             >
               <History className="w-3.5 h-3.5" />
-              <span>Lịch sử{historyCount > 0 ? ` (${historyCount})` : ''}</span>
+              <span className="hidden sm:inline">Lịch sử & BXH</span>
+              <span className="sm:hidden">BXH</span>
+              {historyCount > 0 ? <span>({historyCount})</span> : null}
             </button>
           )}
 
@@ -199,7 +239,7 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
               className="inline-flex items-center gap-1.5 h-8 px-2.5 sm:px-3 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-xs font-semibold text-sky-200 transition-colors"
             >
               <HelpCircle className="w-3.5 h-3.5 text-sky-300" />
-              <span>Hướng dẫn</span>
+              <span className="hidden sm:inline">Hướng dẫn</span>
             </button>
           )}
 
@@ -210,19 +250,76 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
       {/* Center Stage */}
       <main className="max-w-lg w-full mx-auto my-auto py-4">
         <div className="bg-navy-900/95 border border-navy-700/80 rounded-2xl shadow-2xl p-4 sm:p-6 space-y-4">
-          {/* Player Name Input right inside the card so it is super easy to see & edit on Mobile */}
-          <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-navy-950 border border-navy-800">
-            <User className="w-4 h-4 text-sky-400 shrink-0" />
-            <span className="text-xs text-slate-400 shrink-0">Biệt danh:</span>
-            <input
-              type="text"
-              maxLength={20}
-              value={callsign}
-              onChange={(e) => saveName(e.target.value)}
-              placeholder="Nhập tên của bạn"
-              className="bg-transparent text-xs sm:text-sm font-semibold text-white placeholder:text-slate-500 focus:outline-none w-full"
-            />
-          </div>
+          {/* Commander Account Card (Locked Name when Logged In, or Guest Input + Login CTA) */}
+          {authUser ? (
+            <div className="flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl bg-navy-950 border border-teal-500/35">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div
+                  style={{ backgroundColor: authUser.avatarColor }}
+                  className="w-8 h-8 rounded-lg text-slate-950 font-bold text-xs flex items-center justify-center shrink-0"
+                >
+                  {authUser.displayName.slice(0, 2).toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs sm:text-sm font-bold text-white truncate">
+                      {authUser.displayName}
+                    </span>
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-[10px] font-mono font-bold text-amber-300 shrink-0">
+                      <Trophy className="w-2.5 h-2.5" />
+                      {authUser.elo} ELO
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-400 truncate">
+                    @{authUser.username} • {authUser.rankTitle}
+                  </div>
+                </div>
+              </div>
+
+              {onOpenAccount && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.play('click');
+                    onOpenAccount();
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-navy-850 hover:bg-navy-800 border border-navy-700 text-[11px] font-medium text-sky-300 shrink-0 transition-colors"
+                >
+                  Hồ sơ
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-navy-950 border border-navy-800">
+                <User className="w-4 h-4 text-sky-400 shrink-0" />
+                <span className="text-xs text-slate-400 shrink-0">Tên Khách:</span>
+                <input
+                  type="text"
+                  maxLength={20}
+                  value={callsign}
+                  onChange={(e) => saveName(e.target.value)}
+                  placeholder="Nhập tên chơi nhanh"
+                  className="bg-transparent text-xs sm:text-sm font-semibold text-white placeholder:text-slate-500 focus:outline-none w-full"
+                />
+              </div>
+              {onOpenAccount && (
+                <div className="flex items-center justify-between px-1 text-[11px]">
+                  <span className="text-slate-400">Đang ở chế độ Khách chơi nhanh</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEngine.play('click');
+                      onOpenAccount();
+                    }}
+                    className="font-semibold text-sky-300 hover:text-sky-200 underline underline-offset-2"
+                  >
+                    Đăng nhập / Tạo TK lưu ELO →
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Segmented Mode Tabs */}
           <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-navy-950 border border-navy-800">
@@ -281,10 +378,10 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
           <form onSubmit={handleStart} className="space-y-4">
             {mode !== 'join' ? (
               <>
-                {/* Map Size + Match Duration */}
+                {/* Map Size */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <label className="text-xs font-medium text-slate-300">Cỡ bản đồ & Thời gian hiệp</label>
+                    <label className="text-xs font-medium text-slate-300">Cỡ bản đồ</label>
                     <span className="inline-flex items-center gap-1 text-[11px] text-amber-300 font-medium">
                       <Clock className="w-3 h-3" />
                       60s / lượt
@@ -294,7 +391,6 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
                     {(['12x12', '16x16', '20x20'] as MapSizeId[]).map((size) => {
                       const active = mapSize === size;
                       const p = MAP_PRESETS[size];
-                      const mins = Math.round(p.matchDurationSeconds / 60);
                       return (
                         <button
                           key={size}
@@ -313,12 +409,12 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
                             <span className="font-mono text-xs sm:text-sm font-bold">
                               {size.replace('x', '×')}
                             </span>
-                            <span className="text-[11px] font-semibold text-amber-300">
-                              {mins}p
+                            <span className="text-[11px] font-semibold text-sky-300">
+                              {p.fleet.length} tàu
                             </span>
                           </div>
                           <div className="text-[11px] text-slate-400 mt-0.5">
-                            {p.fleet.length} tàu • {p.seaMineCount} mìn
+                            {p.islandCount} đá • {p.seaMineCount} mìn
                           </div>
                         </button>
                       );
@@ -395,13 +491,13 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
                 {/* Full Readable 2x2 Summary Grid on Mobile, 4-col on Desktop */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2.5 rounded-xl bg-navy-950/80 border border-navy-800/90 text-[11px] text-slate-300 text-center">
                   <div className="py-1 rounded-lg bg-navy-900/70">
-                    Hiệp: <strong className="text-amber-300">{matchMinutes} phút</strong>
-                  </div>
-                  <div className="py-1 rounded-lg bg-navy-900/70">
                     Hạm đội: <strong className="text-white">{preset.fleet.length} tàu ({totalCells} ô)</strong>
                   </div>
                   <div className="py-1 rounded-lg bg-navy-900/70">
                     Đá ẩn: <strong className="text-white">{preset.islandCount} ô</strong>
+                  </div>
+                  <div className="py-1 rounded-lg bg-navy-900/70">
+                    Thuỷ lôi: <strong className="text-amber-300">{preset.seaMineCount} quả</strong>
                   </div>
                   <div className="py-1 rounded-lg bg-navy-900/70">
                     Đạn ĐB: <strong className="text-sky-300">{totalSpecialAmmo} quả</strong>
@@ -436,7 +532,7 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
                     disabled={busy}
                     className="w-full h-10 rounded-xl bg-navy-800 hover:bg-navy-700 border border-navy-600 text-xs font-semibold text-slate-200 transition-colors"
                   >
-                    Ghép trận ngẫu nhiên ({mapSize.replace('x', '×')} • {matchMinutes} phút)
+                    Ghép trận ngẫu nhiên ({mapSize.replace('x', '×')})
                   </button>
                 ) : (
                   <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-sky-500/10 border border-sky-400/40 text-xs text-sky-200">

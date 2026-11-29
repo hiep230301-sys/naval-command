@@ -60,6 +60,8 @@ export interface ActiveAirdropCrate {
 export interface InternalPlayerState {
   slot: 0 | 1;
   name: string;
+  userId?: string;
+  elo?: number;
   sessionToken: string;
   socketId: string | null;
   connected: boolean;
@@ -82,6 +84,7 @@ export interface GameRoomCallbacks {
   onStateChanged?: (room: GameRoom) => void;
   onShotFired?: (room: GameRoom, outcome: ShotOutcomeSummary) => void;
   onRadioMessage?: (room: GameRoom, entry: BattleLogEntry) => void;
+  onRoundFinished?: (room: GameRoom, record: RoomRoundRecord) => void;
 }
 
 const AI_DIFFICULTY_LABELS: Record<AiDifficulty, string> = {
@@ -90,7 +93,7 @@ const AI_DIFFICULTY_LABELS: Record<AiDifficulty, string> = {
   hard: 'Đô Đốc Hạm Đội',
 };
 
-const AI_SHOT_DELAY_MS = 450;
+const AI_SHOT_DELAY_MS = 800;
 const MAX_BATTLE_LOG_ENTRIES = 120;
 
 const VALID_MAP_SIZES: ReadonlySet<MapSizeId> = new Set(['12x12', '16x16', '20x20']);
@@ -150,6 +153,8 @@ export class GameRoom {
   constructor(options: {
     roomCode: string;
     hostName: string;
+    hostUserId?: string;
+    hostElo?: number;
     hostSessionToken: string;
     hostSocketId: string | null;
     config: RoomConfig;
@@ -166,6 +171,8 @@ export class GameRoom {
     const hostPlayer = this.createEmptyPlayer({
       slot: 0,
       name: options.hostName,
+      userId: options.hostUserId,
+      elo: options.hostElo,
       sessionToken: options.hostSessionToken,
       socketId: options.hostSocketId,
       connected: options.hostSocketId !== null,
@@ -216,6 +223,8 @@ export class GameRoom {
   private createEmptyPlayer(params: {
     slot: 0 | 1;
     name: string;
+    userId?: string;
+    elo?: number;
     sessionToken: string;
     socketId: string | null;
     connected: boolean;
@@ -225,6 +234,8 @@ export class GameRoom {
     return {
       slot: params.slot,
       name: params.name,
+      userId: params.userId,
+      elo: params.elo,
       sessionToken: params.sessionToken,
       socketId: params.socketId,
       connected: params.connected,
@@ -315,6 +326,8 @@ export class GameRoom {
 
   public joinSecondPlayer(params: {
     name: string;
+    userId?: string;
+    elo?: number;
     sessionToken: string;
     socketId: string | null;
   }): { ok: true } | { ok: false; error: string } {
@@ -329,6 +342,8 @@ export class GameRoom {
     const p2 = this.createEmptyPlayer({
       slot: 1,
       name: params.name,
+      userId: params.userId,
+      elo: params.elo,
       sessionToken: params.sessionToken,
       socketId: params.socketId,
       connected: params.socketId !== null,
@@ -546,23 +561,27 @@ export class GameRoom {
       p.hiddenCrates = this.scatterHiddenCrates(p, preset);
     }
 
-    const matchMinutes = Math.round(preset.matchDurationSeconds / 60);
     this.appendLog(
       'info',
-      `Trận đấu bắt đầu (Giới hạn hiệp ${matchMinutes} phút • Tối đa ${this.config.turnTimerSeconds || 60}s/lượt)! ${this.players[this.activeSlot]!.name} khai hoả trước.`,
+      `Trận đấu bắt đầu (Tối đa ${this.config.turnTimerSeconds || 60}s/lượt)! ${this.players[this.activeSlot]!.name} khai hoả trước.`,
       this.activeSlot
     );
 
-    const matchMs = preset.matchDurationSeconds * 1000;
-    this.matchDeadlineMs = Date.now() + matchMs;
     if (this.matchTimerHandle !== null) {
       clearTimeout(this.matchTimerHandle);
-    }
-    this.matchTimerHandle = setTimeout(() => {
       this.matchTimerHandle = null;
-      this.handleMatchTimeUp();
-    }, matchMs);
-    this.matchTimerHandle.unref?.();
+    }
+    if (preset.matchDurationSeconds > 0) {
+      const matchMs = preset.matchDurationSeconds * 1000;
+      this.matchDeadlineMs = Date.now() + matchMs;
+      this.matchTimerHandle = setTimeout(() => {
+        this.matchTimerHandle = null;
+        this.handleMatchTimeUp();
+      }, matchMs);
+      this.matchTimerHandle.unref?.();
+    } else {
+      this.matchDeadlineMs = null;
+    }
 
     this.armTurnClockOrAi();
   }
@@ -1398,7 +1417,7 @@ export class GameRoom {
     }
 
     const summary = this.computeScoreSummary();
-    this.roundHistory.push({
+    const record: RoomRoundRecord = {
       roundNumber: this.roundNumber,
       finishedAt: Date.now(),
       mapSize: this.config.mapSize,
@@ -1412,10 +1431,12 @@ export class GameRoom {
       slot1Damage: summary.slot1Damage,
       slot0Sunk: summary.slot0Sunk,
       slot1Sunk: summary.slot1Sunk,
-    });
+    };
+    this.roundHistory.push(record);
     if (this.roundHistory.length > 50) {
       this.roundHistory.splice(0, this.roundHistory.length - 50);
     }
+    this.callbacks.onRoundFinished?.(this, record);
   }
 
   public resetSeriesScore(slot: 0 | 1): { ok: true } | { ok: false; error: string } {
@@ -1572,6 +1593,8 @@ export class GameRoom {
       ready: player.ready,
       isAi: player.isAi,
       rematchRequested: player.rematchRequested,
+      ...(player.userId ? { userId: player.userId } : {}),
+      ...(player.elo !== undefined ? { elo: player.elo } : {}),
     };
   }
 

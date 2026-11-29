@@ -6,16 +6,41 @@ import cors from 'cors';
 import express from 'express';
 import { Server } from 'socket.io';
 import type { ClientToServerEvents, ServerToClientEvents } from '@naval-command/shared';
+import { AccountStore } from './auth/AccountStore.js';
+import { CloudVaultStorage } from './auth/CloudVaultStorage.js';
+import { createAuthRouter } from './auth/authRoutes.js';
 import { RoomManager } from './rooms/RoomManager.js';
 
 export { GameRoom, sanitizeRoomConfig } from './engine/GameRoom.js';
 export { TacticalAiBot, chooseAiShot } from './ai/TacticalAiBot.js';
 export { RoomManager } from './rooms/RoomManager.js';
+export { AccountStore } from './auth/AccountStore.js';
+export { CloudVaultStorage } from './auth/CloudVaultStorage.js';
 
-export function createNavalCommandServer() {
+export interface CreateServerOptions {
+  vaultFilePath?: string | null;
+  jwtSecret?: string;
+}
+
+export function createNavalCommandServer(options: CreateServerOptions = {}) {
+  const __filename = fileURLToPath(import.meta.url);
+  const __dirname = path.dirname(__filename);
+
+  const defaultVaultPath = path.resolve(__dirname, '../data/accounts-vault.json');
+  const vault = new CloudVaultStorage({
+    localFilePath:
+      options.vaultFilePath === undefined ? defaultVaultPath : options.vaultFilePath,
+  });
+  const accountStore = new AccountStore({
+    vault,
+    jwtSecret: options.jwtSecret,
+  });
+
   const app = express();
   app.use(cors({ origin: '*' }));
-  app.use(express.json());
+  app.use(express.json({ limit: '512kb' }));
+
+  app.use('/api', createAuthRouter(accountStore));
 
   const httpServer = http.createServer(app);
 
@@ -28,7 +53,7 @@ export function createNavalCommandServer() {
     pingTimeout: 10_000,
   });
 
-  const roomManager = new RoomManager(io);
+  const roomManager = new RoomManager(io, accountStore);
 
   io.on('connection', (socket) => {
     roomManager.registerSocket(socket);
@@ -41,13 +66,13 @@ export function createNavalCommandServer() {
       service: 'naval-command-tactical-server',
       activeRooms: roomManager.getRoomCount(),
       queuedPlayers: roomManager.getQueueCount(),
+      registeredAccounts: accountStore.getAccountCount(),
+      cloudVaultActive: accountStore.isCloudPersistenceActive(),
       uptimeSeconds: Math.floor(process.uptime()),
       timestamp: Date.now(),
     });
   });
 
-  const __filename = fileURLToPath(import.meta.url);
-  const __dirname = path.dirname(__filename);
   const clientDistPath = path.resolve(__dirname, '../../client/dist');
   const clientIndexHtml = path.join(clientDistPath, 'index.html');
 
@@ -67,7 +92,7 @@ export function createNavalCommandServer() {
     });
   }
 
-  return { app, httpServer, io, roomManager };
+  return { app, httpServer, io, roomManager, accountStore };
 }
 
 const isDirectExecution = (() => {
@@ -88,10 +113,12 @@ const isDirectExecution = (() => {
 
 if (isDirectExecution) {
   const port = Number(process.env.PORT) || 3001;
-  const { httpServer, roomManager } = createNavalCommandServer();
+  const { httpServer, roomManager, accountStore } = createNavalCommandServer();
 
-  httpServer.listen(port, '0.0.0.0', () => {
-    console.log(`⚓ Naval Command Tactical Server online at http://localhost:${port}`);
+  void accountStore.init().then(() => {
+    httpServer.listen(port, '0.0.0.0', () => {
+      console.log(`⚓ Naval Command Tactical Server online at http://localhost:${port}`);
+    });
   });
 
   const shutdown = () => {

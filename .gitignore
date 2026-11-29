@@ -3,6 +3,8 @@ dist/
 client/dist/
 server/dist/
 tools/
+server/data/
+data/
 *.log
 .env
 .DS_Store

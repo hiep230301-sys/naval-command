@@ -214,9 +214,9 @@ export const MAP_PRESETS: Record<MapSizeId, MapPreset> = {
   '12x12': {
     id: '12x12',
     label: 'Giao Tranh Nhanh (12×12)',
-    subtitle: 'Hiệp 2 phút • 6 Tàu • 10 Đá ngầm ẩn • 3 Thuỷ lôi',
+    subtitle: '6 Tàu • 10 Đá ngầm ẩn • 3 Thuỷ lôi',
     boardSize: 12,
-    matchDurationSeconds: 120,
+    matchDurationSeconds: 0,
     islandCount: 10,
     seaMineCount: 3,
     hiddenCrateCount: 6,
@@ -242,9 +242,9 @@ export const MAP_PRESETS: Record<MapSizeId, MapPreset> = {
   '16x16': {
     id: '16x16',
     label: 'Chiến Thuật Chuẩn (16×16)',
-    subtitle: 'Hiệp 4 phút • 9 Tàu • 18 Đá ngầm ẩn • 5 Thuỷ lôi',
+    subtitle: '9 Tàu • 18 Đá ngầm ẩn • 5 Thuỷ lôi',
     boardSize: 16,
-    matchDurationSeconds: 240,
+    matchDurationSeconds: 0,
     islandCount: 18,
     seaMineCount: 5,
     hiddenCrateCount: 10,
@@ -272,9 +272,9 @@ export const MAP_PRESETS: Record<MapSizeId, MapPreset> = {
   '20x20': {
     id: '20x20',
     label: 'Đại Hải Chiến (20×20)',
-    subtitle: 'Hiệp 5 phút • 13 Tàu • 30 Đá ngầm ẩn • 8 Thuỷ lôi',
+    subtitle: '13 Tàu • 30 Đá ngầm ẩn • 8 Thuỷ lôi',
     boardSize: 20,
-    matchDurationSeconds: 300,
+    matchDurationSeconds: 0,
     islandCount: 30,
     seaMineCount: 8,
     hiddenCrateCount: 16,
@@ -340,3 +340,21 @@ export const DIFFICULTY_LABELS = {
     desc: 'Không thông báo khi tàu địch chìm — tự suy luận hoàn toàn từ vết cháy.',
   },
 } as const;
+
+export const AVATAR_BADGE_COLORS: readonly string[] = [
+  '#38bdf8',
+  '#34d399',
+  '#f59e0b',
+  '#f43f5e',
+  '#a78bfa',
+  '#22d3ee',
+] as const;
+
+export function getRankTitleForElo(elo: number): string {
+  if (elo >= 1650) return 'Đô Đốc Hạm Đội';
+  if (elo >= 1450) return 'Chuẩn Đô Đốc';
+  if (elo >= 1250) return 'Đại Tá';
+  if (elo >= 1100) return 'Trung Tá';
+  if (elo >= 950) return 'Thiếu Uý';
+  return 'Thuỷ Thủ';
+}

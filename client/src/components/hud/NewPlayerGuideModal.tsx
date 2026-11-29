@@ -207,26 +207,15 @@ export const NewPlayerGuideModal: React.FC<NewPlayerGuideModalProps> = ({ open, 
                       <span className="text-sky-300 font-semibold">Chép Link mời</span> (hoặc gửi Mã phòng 6 ký tự) cho bạn bè mở trên trình duyệt là vào bắn chung ngay.
                     </li>
                     <li>
-                      <strong className="text-amber-300">Luật Đồng Hồ Đếm Ngược (Rất quan trọng):</strong>
-                      <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <div className="p-2.5 rounded-xl bg-navy-900 border border-navy-800">
-                          <div className="font-semibold text-white flex items-center gap-1.5">
-                            <Clock className="w-3.5 h-3.5 text-sky-400" />
-                            Giới hạn 60 giây / lượt
-                          </div>
-                          <p className="text-xs text-slate-400 mt-0.5">
-                            Đến lượt mà đứng im quá <strong>60 giây</strong> không khai hoả, hệ thống sẽ tự động bỏ qua lượt của bạn!
-                          </p>
+                      <strong className="text-amber-300">Luật Đồng Hồ Lượt Đấu (60 giây / lượt):</strong>
+                      <div className="mt-1.5 p-2.5 rounded-xl bg-navy-900 border border-navy-800">
+                        <div className="font-semibold text-white flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5 text-sky-400" />
+                          Giới hạn 60 giây / lượt • Không giới hạn giờ cả ván
                         </div>
-                        <div className="p-2.5 rounded-xl bg-navy-900 border border-navy-800">
-                          <div className="font-semibold text-white flex items-center gap-1.5">
-                            <Clock className="w-3.5 h-3.5 text-amber-400" />
-                            Tổng giờ Hiệp đấu: 2 / 4 / 5 phút
-                          </div>
-                          <p className="text-xs text-slate-400 mt-0.5">
-                            Map 12×12: <strong>2 phút</strong> • Map 16×16: <strong>4 phút</strong> • Map 20×20: <strong>5 phút</strong>. Hết giờ tổng, ai bắn nổ nhiều đốt tàu địch hơn sẽ thắng!
-                          </p>
-                        </div>
+                        <p className="text-xs text-slate-400 mt-0.5">
+                          Ván đấu diễn ra cho đến khi bắn chìm toàn bộ hạm đội đối phương. Tuy nhiên nếu đến lượt mà đứng im quá <strong>60 giây</strong> không khai hoả, hệ thống sẽ tự động bỏ qua lượt của bạn!
+                        </p>
                       </div>
                     </li>
                   </ul>

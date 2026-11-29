@@ -142,6 +142,8 @@ export interface PlayerSummary {
   ready: boolean;
   isAi: boolean;
   rematchRequested: boolean;
+  userId?: string;
+  elo?: number;
 }
 
 export interface ShotOutcomeSummary {
@@ -213,6 +215,10 @@ export interface RoomRoundRecord {
   slot1Damage: number;
   slot0Sunk: number;
   slot1Sunk: number;
+  slot0EloDelta?: number;
+  slot1EloDelta?: number;
+  slot0EloAfter?: number;
+  slot1EloAfter?: number;
 }
 
 export interface RoomSeriesScore {
@@ -269,17 +275,85 @@ export interface SessionEstablishedPayload {
   slot: 0 | 1;
 }
 
+export interface UserAccountPublic {
+  id: string;
+  username: string;
+  email: string | null;
+  hasEmailLinked: boolean;
+  displayName: string;
+  avatarColor: string;
+  elo: number;
+  rankTitle: string;
+  pvpWins: number;
+  pvpLosses: number;
+  pvpDraws: number;
+  totalMatches: number;
+  createdAt: number;
+}
+
+export interface AccountMatchRecord {
+  id: string;
+  gameId: string;
+  gameName: string;
+  playedAt: number;
+  roomCode: string;
+  mode: 'online' | 'ai';
+  mapSize: string;
+  opponentName: string;
+  opponentUserId?: string;
+  result: 'win' | 'loss' | 'draw';
+  reason: 'elimination' | 'forfeit' | 'time_up' | 'draw';
+  myScore: number;
+  enemyScore: number;
+  turns: number;
+  roundNumber: number;
+  eloBefore: number;
+  eloAfter: number;
+  eloDelta: number;
+}
+
+export interface AccountMatchSeed {
+  id?: string;
+  gameId?: string;
+  gameName?: string;
+  playedAt: number;
+  roomCode: string;
+  mode: 'online' | 'ai';
+  mapSize: string;
+  opponentName: string;
+  result: 'win' | 'loss' | 'draw';
+  reason: 'elimination' | 'forfeit' | 'time_up' | 'draw';
+  myScore: number;
+  enemyScore: number;
+  turns: number;
+  roundNumber: number;
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  userId: string;
+  username: string;
+  displayName: string;
+  avatarColor: string;
+  elo: number;
+  rankTitle: string;
+  pvpWins: number;
+  pvpLosses: number;
+  pvpDraws: number;
+  totalMatches: number;
+}
+
 export interface ClientToServerEvents {
   create_room: (
-    payload: { playerName: string; config: RoomConfig },
+    payload: { playerName: string; config: RoomConfig; authToken?: string },
     ack: (res: { ok: true; session: SessionEstablishedPayload } | { ok: false; error: string }) => void
   ) => void;
   join_room: (
-    payload: { roomCode: string; playerName: string },
+    payload: { roomCode: string; playerName: string; authToken?: string },
     ack: (res: { ok: true; session: SessionEstablishedPayload } | { ok: false; error: string }) => void
   ) => void;
   quick_match: (
-    payload: { playerName: string; preferredMapSize?: MapSizeId },
+    payload: { playerName: string; preferredMapSize?: MapSizeId; authToken?: string },
     ack: (res: { ok: true; status: 'queued' | 'matched'; session?: SessionEstablishedPayload } | { ok: false; error: string }) => void
   ) => void;
   cancel_quick_match: () => void;

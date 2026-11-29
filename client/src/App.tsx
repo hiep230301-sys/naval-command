@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   WEAPON_DEFINITIONS,
+  type AccountMatchRecord,
   type BattleLogEntry,
   type ClientGameState,
   type FireShotPayload,
@@ -10,8 +11,18 @@ import {
   type RoomConfig,
   type ShotOutcomeSummary,
   type TorpedoDirection,
+  type UserAccountPublic,
   type WeaponId,
 } from '@naval-command/shared';
+import {
+  apiFetchMe,
+  clearAuthSession,
+  loadCachedAuthUser,
+  loadStoredAuthToken,
+  saveAuthSession,
+  updateCachedAuthUser,
+} from './auth/authClient';
+import { AccountModal } from './components/auth/AccountModal';
 import {
   clearStoredSession,
   gameSocket,
@@ -63,9 +74,16 @@ export function App() {
     }
   });
   const [historyOpen, setHistoryOpen] = useState<boolean>(false);
+  const [accountOpen, setAccountOpen] = useState<boolean>(false);
+  const [authToken, setAuthToken] = useState<string | null>(() => loadStoredAuthToken());
+  const [authUser, setAuthUser] = useState<UserAccountPublic | null>(() => loadCachedAuthUser());
+  const [accountMatches, setAccountMatches] = useState<AccountMatchRecord[]>([]);
   const [personalHistory, setPersonalHistory] = useState<PersonalMatchEntry[]>(() =>
     loadMatchHistory()
   );
+
+  const authTokenRef = useRef<string | null>(authToken);
+  authTokenRef.current = authToken;
 
   const playerNameRef = useRef<string>('Chỉ Huy');
   const mySlotRef = useRef<0 | 1 | undefined>(undefined);
@@ -88,11 +106,36 @@ export function App() {
     }
   }, [gameState?.phase]);
 
+  const refreshAccountData = useCallback(async (tokenToUse?: string | null) => {
+    const tk = tokenToUse ?? authTokenRef.current;
+    if (!tk) return;
+    const res = await apiFetchMe(tk, 'all');
+    if (res.ok) {
+      setAuthUser(res.user);
+      setAccountMatches(res.matches);
+      updateCachedAuthUser(res.user);
+    } else if (res.error.includes('hết hạn') || res.error.includes('không hợp lệ')) {
+      clearAuthSession();
+      setAuthToken(null);
+      setAuthUser(null);
+      setAccountMatches([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (authToken) {
+      void refreshAccountData(authToken);
+    }
+  }, [authToken, refreshAccountData]);
+
   useEffect(() => {
     if (gameState?.phase === 'game_over') {
       setPersonalHistory(recordCompletedMatchFromState(gameState));
+      if (authTokenRef.current) {
+        void refreshAccountData(authTokenRef.current);
+      }
     }
-  }, [gameState?.phase, gameState?.seriesScore.rounds.length, gameState]);
+  }, [gameState?.phase, gameState?.seriesScore.rounds.length, gameState, refreshAccountData]);
 
   // Play distinct notification chime whenever the active turn becomes MY turn!
   useEffect(() => {
@@ -305,20 +348,24 @@ export function App() {
     (playerName: string, config: RoomConfig): Promise<{ ok: boolean; error?: string }> => {
       playerNameRef.current = playerName;
       return new Promise((resolve) => {
-        gameSocket.emit('create_room', { playerName, config }, (res) => {
-          if (res.ok) {
-            saveStoredSession({
-              roomCode: res.session.roomCode,
-              sessionToken: res.session.sessionToken,
-              playerName,
-            });
-            soundEngine.play('ready');
-            resolve({ ok: true });
-          } else {
-            soundEngine.play('error');
-            resolve({ ok: false, error: res.error });
+        gameSocket.emit(
+          'create_room',
+          { playerName, config, authToken: authTokenRef.current ?? undefined },
+          (res) => {
+            if (res.ok) {
+              saveStoredSession({
+                roomCode: res.session.roomCode,
+                sessionToken: res.session.sessionToken,
+                playerName,
+              });
+              soundEngine.play('ready');
+              resolve({ ok: true });
+            } else {
+              soundEngine.play('error');
+              resolve({ ok: false, error: res.error });
+            }
           }
-        });
+        );
       });
     },
     []
@@ -330,7 +377,11 @@ export function App() {
       return new Promise((resolve) => {
         gameSocket.emit(
           'join_room',
-          { roomCode: roomCode.trim().toUpperCase(), playerName },
+          {
+            roomCode: roomCode.trim().toUpperCase(),
+            playerName,
+            authToken: authTokenRef.current ?? undefined,
+          },
           (res) => {
             if (res.ok) {
               saveStoredSession({
@@ -355,24 +406,32 @@ export function App() {
     (playerName: string, preferredMapSize: MapSizeId): Promise<{ ok: boolean; error?: string }> => {
       playerNameRef.current = playerName;
       return new Promise((resolve) => {
-        gameSocket.emit('quick_match', { playerName, preferredMapSize }, (res) => {
-          if (res.ok) {
-            if (res.status === 'matched' && res.session) {
-              saveStoredSession({
-                roomCode: res.session.roomCode,
-                sessionToken: res.session.sessionToken,
-                playerName,
-              });
-              setIsQuickMatching(false);
+        gameSocket.emit(
+          'quick_match',
+          {
+            playerName,
+            preferredMapSize,
+            authToken: authTokenRef.current ?? undefined,
+          },
+          (res) => {
+            if (res.ok) {
+              if (res.status === 'matched' && res.session) {
+                saveStoredSession({
+                  roomCode: res.session.roomCode,
+                  sessionToken: res.session.sessionToken,
+                  playerName,
+                });
+                setIsQuickMatching(false);
+              } else {
+                setIsQuickMatching(true);
+              }
+              resolve({ ok: true });
             } else {
-              setIsQuickMatching(true);
+              setIsQuickMatching(false);
+              resolve({ ok: false, error: res.error });
             }
-            resolve({ ok: true });
-          } else {
-            setIsQuickMatching(false);
-            resolve({ ok: false, error: res.error });
           }
-        });
+        );
       });
     },
     []
@@ -499,8 +558,13 @@ export function App() {
           onQuickMatch={handleQuickMatch}
           onCancelQuickMatch={handleCancelQuickMatch}
           onOpenGuide={() => setGuideOpen(true)}
-          onOpenHistory={() => setHistoryOpen(true)}
-          historyCount={personalHistory.length}
+          onOpenHistory={() => {
+            if (authTokenRef.current) void refreshAccountData(authTokenRef.current);
+            setHistoryOpen(true);
+          }}
+          onOpenAccount={() => setAccountOpen(true)}
+          authUser={authUser}
+          historyCount={authUser ? authUser.totalMatches : personalHistory.length}
         />
       )}
 
@@ -598,6 +662,8 @@ export function App() {
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}
         gameState={gameState}
+        authUser={authUser}
+        accountMatches={accountMatches}
         personalHistory={personalHistory}
         onClearPersonalHistory={() => {
           clearMatchHistory();
@@ -607,6 +673,33 @@ export function App() {
         onResetRoomScore={() => {
           gameSocket.emit('reset_series_score');
           soundEngine.play('click');
+        }}
+        onOpenAccount={() => setAccountOpen(true)}
+      />
+
+      <AccountModal
+        open={accountOpen}
+        onClose={() => setAccountOpen(false)}
+        authToken={authToken}
+        authUser={authUser}
+        localGuestHistory={personalHistory}
+        onAuthenticated={(token, user) => {
+          saveAuthSession(token, user);
+          setAuthToken(token);
+          setAuthUser(user);
+          void refreshAccountData(token);
+          pushAlert('teal', `Xin chào ${user.displayName} (${user.elo} ELO)!`);
+        }}
+        onUserUpdated={(user) => {
+          updateCachedAuthUser(user);
+          setAuthUser(user);
+        }}
+        onLogout={() => {
+          clearAuthSession();
+          setAuthToken(null);
+          setAuthUser(null);
+          setAccountMatches([]);
+          pushAlert('amber', 'Đã đăng xuất về chế độ Khách.');
         }}
       />
     </div>

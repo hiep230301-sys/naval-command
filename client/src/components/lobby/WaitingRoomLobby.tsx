@@ -106,7 +106,7 @@ export const WaitingRoomLobby: React.FC<WaitingRoomLobbyProps> = ({
           </div>
 
           <div className="text-xs text-amber-300/90 font-medium">
-            Thời gian hiệp: {Math.round(MAP_PRESETS[gameState.config.mapSize].matchDurationSeconds / 60)} phút • Tối đa 60 giây / lượt
+            Giới hạn suy nghĩ: Tối đa 60 giây / lượt
           </div>
 
           {isHost && (
@@ -125,7 +125,7 @@ export const WaitingRoomLobby: React.FC<WaitingRoomLobbyProps> = ({
                         : 'bg-navy-950 border-navy-800 text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    {m.replace('x', '×')} ({Math.round(MAP_PRESETS[m].matchDurationSeconds / 60)}p)
+                    {m.replace('x', '×')} ({MAP_PRESETS[m].fleet.length} tàu)
                   </button>
                 ))}
               </div>

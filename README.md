@@ -12,11 +12,11 @@
 
 ## Điểm Nhấn Gameplay
 
-* **3 Quy Mô Vùng Biển & Quỹ Giờ Cân Bằng**:
-  * `12×12` (*Hiệp 2 phút*): 6 Tàu (22 ô) • 10 Đá ngầm ẩn • 3 Thuỷ lôi • 10 Pháo đặc biệt khởi đầu.
-  * `16×16` (*Hiệp 4 phút*): 9 Tàu (37 ô) • 18 Đá ngầm ẩn • 5 Thuỷ lôi • 17 Pháo đặc biệt khởi đầu.
-  * `20×20` (*Hiệp 5 phút*): 13 Tàu (53 ô) • 30 Đá ngầm ẩn • 8 Thuỷ lôi • 27 Pháo đặc biệt khởi đầu.
-  * **Đồng hồ Lượt 60s**: Đứng im quá 60 giây không thao tác sẽ tự động bị bỏ qua lượt; hết giờ hiệp đấu phân thắng bại theo tổng số đốt tàu đã bắn nổ.
+* **3 Quy Mô Vùng Biển Cân Bằng**:
+  * `12×12` (*Giao Tranh Nhanh*): 6 Tàu (22 ô) • 10 Đá ngầm ẩn • 3 Thuỷ lôi • 10 Pháo đặc biệt khởi đầu.
+  * `16×16` (*Chiến Thuật Chuẩn*): 9 Tàu (37 ô) • 18 Đá ngầm ẩn • 5 Thuỷ lôi • 17 Pháo đặc biệt khởi đầu.
+  * `20×20` (*Đại Hải Chiến*): 13 Tàu (53 ô) • 30 Đá ngầm ẩn • 8 Thuỷ lôi • 27 Pháo đặc biệt khởi đầu.
+  * **Đồng hồ Lượt 60s**: Không giới hạn tổng thời gian ván đấu (đấu tới khi tiêu diệt toàn bộ hạm đội đối phương); đứng im quá 60 giây không thao tác sẽ tự động bị bỏ qua lượt.
 * **8 Lớp Tàu Đa Hình Dạng & Nội Tại Chiến Thuật**:
   * Gồm các tàu chữ **L, T, Z, U, Khối `2×2`, Kép `2×3`, Tàu Ngầm `1×3`, Tuần Tiễu `1×2`** (xoay `90°`, lật đối xứng và cho phép đặt chạm sát nhau để đánh lạc hướng).
   * **Giáp Bọc Thép (2 HP)** trên Thiết giáp hạm `2×3`, **Liên Lạc Tiếp Tế** trên Trạm Radar `2×2`, và **Tàng Hình Thuỷ Âm** trên Tàu ngầm `1×3`.
@@ -28,8 +28,11 @@
 * **Đá Ngầm Ẩn Dưới Nước & Thuỷ Lôi Phản Đòn**:
   * Mỗi bên có địa hình rạn đá ngầm riêng biệt **ẩn dưới mặt biển đối phương** — chỉ lộ diện bất ngờ khi đạn pháo dội trúng hoặc chặn đứng đường bay của Ngư lôi!
   * Người chơi tự gài ẩn Thuỷ lôi đầu trận: kẻ bắn trúng mìn sẽ bị **kết thúc lượt ngay lập tức** và bị lộ ngẫu nhiên 1 tọa độ chưa mở trên bàn cờ nhà.
+* **Tài Khoản Dùng Chung (SSO), Bảo Mật Email & Bảng Xếp Hạng Rank ELO**:
+  * Đăng ký/Đăng nhập nhanh bằng **Tên đăng nhập hoặc Email bảo mật** (mật khẩu băm `scrypt` an toàn + Mã khôi phục riêng), tự động khoá và giữ nguyên Tên hiển thị + Lịch sử đấu xuyên suốt các phòng chơi và hệ sinh thái các tựa game tiếp theo.
+  * Tính điểm xếp hạng **Rank ELO PvP** công bằng theo thời gian thực trên **Bảng Xếp Hạng Top Đô Đốc**, đồng thời vẫn hỗ trợ chế độ Khách chơi nhanh 1 chạm.
 * **Đài Nhạc Nền Sôi Động & Hiệu Ứng Combo Arcade**:
-  * Tích hợp 4 bản nhạc nền vui tươi chuẩn **CC0 1.0 Public Domain** (có nút đổi bài ngay trong trận) kết hợp bộ âm thanh tương tác tăng cao độ theo chuỗi bắn trúng liên hoàn.
+  * Tích hợp 4 bản nhạc nền vui tươi chuẩn **CC0 1.0 Public Domain** (có nút đổi bài ngay trong trận), âm báo khi đến lượt bắn và tự động chuyển góc nhìn sang **Vùng biển Địch / Hạm đội Nhà** theo lượt đấu.
 
 ---
 
