@@ -70,6 +70,7 @@ export function App() {
   const playerNameRef = useRef<string>('Chỉ Huy');
   const mySlotRef = useRef<0 | 1 | undefined>(undefined);
   const comboStreakRef = useRef<number>(0);
+  const lastAnnouncedTurnKeyRef = useRef<string>('');
   mySlotRef.current = gameState?.mySlot;
 
   const initialJoinCode = useMemo(() => {
@@ -92,6 +93,40 @@ export function App() {
       setPersonalHistory(recordCompletedMatchFromState(gameState));
     }
   }, [gameState?.phase, gameState?.seriesScore.rounds.length, gameState]);
+
+  // Play distinct notification chime whenever the active turn becomes MY turn!
+  useEffect(() => {
+    if (!gameState || gameState.phase !== 'battle') {
+      lastAnnouncedTurnKeyRef.current = '';
+      return;
+    }
+    if (gameState.activeSlot !== gameState.mySlot) {
+      return;
+    }
+
+    const turnKey = `${gameState.roomCode}-R${gameState.seriesScore.roundNumber}-T${gameState.turnNumber}`;
+    if (lastAnnouncedTurnKeyRef.current === turnKey) {
+      return;
+    }
+    lastAnnouncedTurnKeyRef.current = turnKey;
+    comboStreakRef.current = 0;
+
+    // Slight 340ms delay on Turn 2+ so opponent's splash/mine sound finishes cleanly before our chime!
+    const delayMs = gameState.turnNumber > 1 ? 340 : 80;
+    const timer = window.setTimeout(() => {
+      soundEngine.play('your_turn');
+    }, delayMs);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    gameState?.phase,
+    gameState?.activeSlot,
+    gameState?.mySlot,
+    gameState?.turnNumber,
+    gameState?.roomCode,
+    gameState?.seriesScore.roundNumber,
+    gameState,
+  ]);
 
   useEffect(() => {
     if (commsOpen && gameState) {

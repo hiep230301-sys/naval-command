@@ -17,7 +17,8 @@ export type SoundEffectId =
   | 'napalm_burn'
   | 'victory'
   | 'defeat'
-  | 'radio_beep';
+  | 'radio_beep'
+  | 'your_turn';
 
 export type BgmScene = 'lobby' | 'battle';
 export type BgmChoiceId = 'auto' | 'harbor' | 'tiki' | 'arcade' | 'groove';
@@ -444,6 +445,9 @@ class NavalSoundEngine {
           break;
         case 'radio_beep':
           this.synthRadioBeep(ctx, now);
+          break;
+        case 'your_turn':
+          this.synthYourTurn(ctx, now);
           break;
       }
     } catch {
@@ -935,6 +939,34 @@ class NavalSoundEngine {
       duration: 0.08,
       gain: 0.16,
     });
+  }
+
+  // Distinct bright 3-note "Your Turn!" bell chime (G5 -> B5 -> E6) with light BGM ducking
+  private synthYourTurn(ctx: AudioContext, now: number): void {
+    this.duckBgm(420);
+    const notes = [
+      { f: 783.99, t: 0.0, d: 0.11 },
+      { f: 987.77, t: 0.085, d: 0.11 },
+      { f: 1318.51, t: 0.17, d: 0.28 },
+    ];
+    for (const n of notes) {
+      this.playTone(ctx, {
+        type: 'triangle',
+        startFreq: n.f,
+        startTime: now + n.t,
+        duration: n.d,
+        gain: 0.28,
+        attack: 0.004,
+      });
+      this.playTone(ctx, {
+        type: 'sine',
+        startFreq: n.f * 2,
+        startTime: now + n.t,
+        duration: n.d * 0.7,
+        gain: 0.1,
+        attack: 0.004,
+      });
+    }
   }
 }
 
