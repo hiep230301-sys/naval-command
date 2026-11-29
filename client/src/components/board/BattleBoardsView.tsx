@@ -1,10 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Crosshair } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   SHIP_DEFINITIONS,
   WEAPON_DEFINITIONS,
   coordKey,
-  coordsEqual,
   formatCoordLabel,
   getWeaponPreviewCells,
   type ClientGameState,
@@ -57,9 +55,7 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
 
   const [mobileTab, setMobileTab] = useState<'target' | 'own'>('target');
   const [hoverCoord, setHoverCoord] = useState<Coord | null>(null);
-  const [touchAimCoord, setTouchAimCoord] = useState<Coord | null>(null);
   const [hoverSonarCenter, setHoverSonarCenter] = useState<Coord | null>(null);
-  const lastPointerTouchRef = useRef<boolean>(false);
   const [shakeTarget, setShakeTarget] = useState<boolean>(false);
   const [shakeOwn, setShakeOwn] = useState<boolean>(false);
   const [mineBanner, setMineBanner] = useState<{
@@ -142,24 +138,17 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
     return list;
   }, [boardSize, gameState.targetGrid]);
 
-  // Clear touch lock when weapon/direction changes or turn switches
-  useEffect(() => {
-    setTouchAimCoord(null);
-  }, [selectedWeapon, torpedoDirection, isMyTurn, gameState.turnNumber]);
-
-  const activeAimCoord = touchAimCoord ?? hoverCoord;
-
   const previewSet = useMemo(() => {
-    if (!isMyTurn || !activeAimCoord) return new Set<string>();
+    if (!isMyTurn || !hoverCoord) return new Set<string>();
     const pts = getWeaponPreviewCells(
       selectedWeapon,
-      activeAimCoord,
+      hoverCoord,
       boardSize,
       discoveredTargetReefs,
       torpedoDirection
     );
     return new Set(pts.map(coordKey));
-  }, [isMyTurn, activeAimCoord, selectedWeapon, boardSize, discoveredTargetReefs, torpedoDirection]);
+  }, [isMyTurn, hoverCoord, selectedWeapon, boardSize, discoveredTargetReefs, torpedoDirection]);
 
   const sonarZoneSet = useMemo(() => {
     const set = new Set<string>();
@@ -228,7 +217,6 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
 
   const fireAtCoord = (coord: Coord) => {
     if (!isMyTurn || isFiring) return;
-    setTouchAimCoord(null);
     onFireShot({
       weaponId: selectedWeapon,
       target: coord,
@@ -314,27 +302,13 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
               </h2>
             </div>
 
-            {touchAimCoord && isMyTurn ? (
-              <button
-                type="button"
-                disabled={isFiring}
-                onClick={() => fireAtCoord(touchAimCoord)}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs shadow-lg animate-pulse"
-              >
-                <Crosshair className="w-3.5 h-3.5" />
-                <span>BẮN {formatCoordLabel(touchAimCoord)}!</span>
-              </button>
-            ) : (
-              <span className="font-mono text-[11px] sm:text-xs text-slate-400">
-                {activeAimCoord
-                  ? `${formatCoordLabel(activeAimCoord)} • ${WEAPON_DEFINITIONS[selectedWeapon].shortName}`
-                  : isMyTurn
-                  ? isMobile
-                    ? 'Chạm ô để ngắm → Chạm lần 2 để bắn'
-                    : 'Click ô để khai hoả'
-                  : 'Chờ lượt của bạn'}
-              </span>
-            )}
+            <span className="font-mono text-[11px] sm:text-xs text-slate-400">
+              {hoverCoord
+                ? `${formatCoordLabel(hoverCoord)} • ${WEAPON_DEFINITIONS[selectedWeapon].shortName}`
+                : isMyTurn
+                ? 'Chạm / Click ô để bắn ngay'
+                : 'Chờ lượt của bạn'}
+            </span>
           </div>
 
           <div
@@ -445,32 +419,17 @@ export const BattleBoardsView: React.FC<BattleBoardsViewProps> = ({
                           disabled={!isMyTurn || isFiring || status === 'island'}
                           title={titleParts.join(' — ')}
                           style={{ width: targetCellPx, height: targetCellPx }}
-                          onPointerDown={(e) => {
-                            lastPointerTouchRef.current = e.pointerType === 'touch';
-                          }}
                           onMouseEnter={() => {
-                            if (!lastPointerTouchRef.current) {
-                              setHoverCoord(coord);
-                            }
+                            setHoverCoord(coord);
                             if (sonar) setHoverSonarCenter(coord);
                           }}
                           onMouseLeave={() => {
-                            if (!lastPointerTouchRef.current) {
-                              setHoverCoord(null);
-                            }
+                            setHoverCoord(null);
                             if (sonar) setHoverSonarCenter(null);
                           }}
                           onClick={() => {
                             if (!isMyTurn || isFiring || status === 'island') return;
-                            if (lastPointerTouchRef.current) {
-                              if (touchAimCoord && coordsEqual(touchAimCoord, coord)) {
-                                fireAtCoord(coord);
-                              } else {
-                                setTouchAimCoord(coord);
-                              }
-                            } else {
-                              fireAtCoord(coord);
-                            }
+                            fireAtCoord(coord);
                           }}
                           className={`relative border flex items-center justify-center transition-colors ${bg} ${
                             isMyTurn && status !== 'island' ? 'cursor-crosshair' : 'cursor-default'
