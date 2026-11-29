@@ -27,7 +27,7 @@ if ($CloudflaredCmd) {
     if (-not (Test-Path $CloudflaredExe)) {
         Write-Host "[2/3] Đang tải công cụ mở đường hầm Cloudflare Tunnel (miễn phí, ~35MB)..." -ForegroundColor Yellow
         $DownloadUrl = "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe"
-        Invoke-WebRequest -Uri $DownloadUrl -OutFile $CloudflaredExe -UseBasicParsing
+        & curl.exe -fL --progress-bar $DownloadUrl -o $CloudflaredExe
         Write-Host "      Đã tải thành công cloudflared.exe!" -ForegroundColor Green
     }
 }
