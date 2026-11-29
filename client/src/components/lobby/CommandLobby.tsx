@@ -151,34 +151,24 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between px-4 py-4 sm:px-8 sm:py-5">
-      {/* Top Bar */}
-      <header className="max-w-5xl w-full mx-auto flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-300">
-            <NavalCrestIcon className="w-5 h-5" />
+    <div className="min-h-screen flex flex-col justify-between px-3 py-3 sm:px-8 sm:py-5">
+      {/* Clean Single-Row Top Bar (never wraps awkwardly on phones) */}
+      <header className="max-w-5xl w-full mx-auto flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-300 shrink-0">
+            <NavalCrestIcon className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <div>
-            <h1 className="text-base sm:text-lg font-bold tracking-tight text-white leading-none">
+          <div className="min-w-0">
+            <h1 className="text-sm sm:text-lg font-bold tracking-tight text-white leading-none truncate">
               NAVAL COMMAND
             </h1>
-            <p className="text-xs text-slate-400 mt-0.5">Hải chiến tọa độ chiến thuật</p>
+            <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 truncate">
+              Hải chiến tọa độ chiến thuật
+            </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="flex items-center h-8 px-2.5 rounded-lg bg-navy-900 border border-navy-700/80 gap-1.5">
-            <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <input
-              type="text"
-              maxLength={20}
-              value={callsign}
-              onChange={(e) => saveName(e.target.value)}
-              placeholder="Tên của bạn"
-              className="bg-transparent text-xs font-medium text-slate-100 placeholder:text-slate-500 focus:outline-none w-28 sm:w-36"
-            />
-          </div>
-
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {onOpenGuide && (
             <button
               type="button"
@@ -186,10 +176,10 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
                 soundEngine.play('click');
                 onOpenGuide();
               }}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-xs font-semibold text-sky-200 transition-colors"
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 sm:px-3 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-xs font-semibold text-sky-200 transition-colors"
             >
               <HelpCircle className="w-3.5 h-3.5 text-sky-300" />
-              <span>Hướng dẫn người mới</span>
+              <span>Hướng dẫn</span>
             </button>
           )}
 
@@ -198,8 +188,22 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
       </header>
 
       {/* Center Stage */}
-      <main className="max-w-lg w-full mx-auto my-auto py-6">
-        <div className="bg-navy-900/95 border border-navy-700/80 rounded-2xl shadow-2xl p-5 sm:p-6 space-y-5">
+      <main className="max-w-lg w-full mx-auto my-auto py-4">
+        <div className="bg-navy-900/95 border border-navy-700/80 rounded-2xl shadow-2xl p-4 sm:p-6 space-y-4">
+          {/* Player Name Input right inside the card so it is super easy to see & edit on Mobile */}
+          <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-navy-950 border border-navy-800">
+            <User className="w-4 h-4 text-sky-400 shrink-0" />
+            <span className="text-xs text-slate-400 shrink-0">Biệt danh:</span>
+            <input
+              type="text"
+              maxLength={20}
+              value={callsign}
+              onChange={(e) => saveName(e.target.value)}
+              placeholder="Nhập tên của bạn"
+              className="bg-transparent text-xs sm:text-sm font-semibold text-white placeholder:text-slate-500 focus:outline-none w-full"
+            />
+          </div>
+
           {/* Segmented Mode Tabs */}
           <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-navy-950 border border-navy-800">
             <button
@@ -209,14 +213,14 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
                 setMode('vs_ai');
                 setErrorMsg(null);
               }}
-              className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
+              className={`flex items-center justify-center gap-1.5 py-2 px-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
                 mode === 'vs_ai'
                   ? 'bg-sky-500 text-slate-950 shadow-sm'
                   : 'text-slate-300 hover:text-white hover:bg-navy-900'
               }`}
             >
               <Bot className="w-4 h-4 shrink-0" />
-              <span>Đấu với Máy</span>
+              <span>Đấu Máy</span>
             </button>
 
             <button
@@ -226,7 +230,7 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
                 setMode('create_2p');
                 setErrorMsg(null);
               }}
-              className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
+              className={`flex items-center justify-center gap-1.5 py-2 px-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
                 mode === 'create_2p'
                   ? 'bg-sky-500 text-slate-950 shadow-sm'
                   : 'text-slate-300 hover:text-white hover:bg-navy-900'
@@ -243,7 +247,7 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
                 setMode('join');
                 setErrorMsg(null);
               }}
-              className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
+              className={`flex items-center justify-center gap-1.5 py-2 px-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
                 mode === 'join'
                   ? 'bg-sky-500 text-slate-950 shadow-sm'
                   : 'text-slate-300 hover:text-white hover:bg-navy-900'
@@ -259,11 +263,11 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
               <>
                 {/* Map Size + Match Duration */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-medium text-slate-300">Kích thước vùng biển & Thời lượng</label>
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-medium text-slate-300">Cỡ bản đồ & Thời gian hiệp</label>
                     <span className="inline-flex items-center gap-1 text-[11px] text-amber-300 font-medium">
                       <Clock className="w-3 h-3" />
-                      Tối đa 60s / lượt
+                      60s / lượt
                     </span>
                   </div>
                   <div className="grid grid-cols-3 gap-2">
@@ -279,31 +283,34 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
                             soundEngine.play('click');
                             setMapSize(size);
                           }}
-                          className={`py-2.5 px-3 rounded-xl border text-left transition-all ${
+                          className={`py-2.5 px-2.5 rounded-xl border text-left transition-all ${
                             active
                               ? 'bg-sky-500/15 border-sky-400 text-white'
                               : 'bg-navy-950/70 border-navy-800 text-slate-300 hover:border-navy-700'
                           }`}
                         >
-                          <div className="flex items-center justify-between">
-                            <span className="font-mono text-sm font-bold">{size.replace('x', '×')}</span>
-                            <span className="text-[11px] font-semibold text-amber-300">{mins} phút</span>
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-mono text-xs sm:text-sm font-bold">
+                              {size.replace('x', '×')}
+                            </span>
+                            <span className="text-[11px] font-semibold text-amber-300">
+                              {mins}p
+                            </span>
                           </div>
-                          <div className="text-[11px] text-slate-400 mt-0.5">{p.fleet.length} tàu chiến</div>
+                          <div className="text-[11px] text-slate-400 mt-0.5">
+                            {p.fleet.length} tàu • {p.seaMineCount} mìn
+                          </div>
                         </button>
                       );
                     })}
                   </div>
                 </div>
 
-                {/* Difficulty / Fog */}
+                {/* Difficulty / Fog — Full readable description below buttons (NEVER cut off!) */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <label className="text-xs font-medium text-slate-300 shrink-0">Chế độ trinh sát</label>
-                    <span className="text-[11px] text-slate-400 truncate">
-                      {DIFFICULTY_LABELS[difficulty].desc}
-                    </span>
-                  </div>
+                  <label className="text-xs font-medium text-slate-300">
+                    Chế độ trinh sát khi tàu chìm
+                  </label>
                   <div className="grid grid-cols-3 gap-2">
                     {(['standard', 'encrypted', 'silent_sea'] as DifficultyMode[]).map((d) => {
                       const active = difficulty === d;
@@ -315,7 +322,7 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
                             soundEngine.play('click');
                             setDifficulty(d);
                           }}
-                          className={`py-2 px-2.5 rounded-xl border text-xs font-medium transition-all ${
+                          className={`py-2 px-2 rounded-xl border text-xs font-medium transition-all ${
                             active
                               ? 'bg-sky-500/15 border-sky-400 text-white'
                               : 'bg-navy-950/70 border-navy-800 text-slate-300 hover:border-navy-700'
@@ -326,12 +333,17 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
                       );
                     })}
                   </div>
+                  <p className="text-[11px] text-slate-400 leading-snug pt-0.5">
+                    {DIFFICULTY_LABELS[difficulty].desc}
+                  </p>
                 </div>
 
                 {/* AI Level */}
                 {mode === 'vs_ai' && (
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-300">Trình độ chiến thuật của Máy</label>
+                    <label className="text-xs font-medium text-slate-300">
+                      Trình độ chiến thuật của Máy
+                    </label>
                     <div className="grid grid-cols-3 gap-2">
                       {(
                         [
@@ -360,23 +372,20 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
                   </div>
                 )}
 
-                {/* Compact Balance Strip */}
-                <div className="flex flex-wrap items-center justify-between gap-1.5 px-3.5 py-2.5 rounded-xl bg-navy-950/80 border border-navy-800/90 text-xs text-slate-300">
-                  <span>
-                    Hiệp <strong className="text-amber-300">{matchMinutes}p</strong>
-                  </span>
-                  <span className="text-navy-700">•</span>
-                  <span>
-                    <strong className="text-white">{preset.fleet.length}</strong> tàu ({totalCells} ô)
-                  </span>
-                  <span className="text-navy-700">•</span>
-                  <span>
-                    <strong className="text-white">{preset.seaMineCount}</strong> thuỷ lôi
-                  </span>
-                  <span className="text-navy-700">•</span>
-                  <span>
-                    <strong className="text-sky-300">{totalSpecialAmmo}</strong> đạn đặc biệt
-                  </span>
+                {/* Full Readable 2x2 Summary Grid on Mobile, 4-col on Desktop */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2.5 rounded-xl bg-navy-950/80 border border-navy-800/90 text-[11px] text-slate-300 text-center">
+                  <div className="py-1 rounded-lg bg-navy-900/70">
+                    Hiệp: <strong className="text-amber-300">{matchMinutes} phút</strong>
+                  </div>
+                  <div className="py-1 rounded-lg bg-navy-900/70">
+                    Hạm đội: <strong className="text-white">{preset.fleet.length} tàu ({totalCells} ô)</strong>
+                  </div>
+                  <div className="py-1 rounded-lg bg-navy-900/70">
+                    Đá ẩn: <strong className="text-white">{preset.islandCount} ô</strong>
+                  </div>
+                  <div className="py-1 rounded-lg bg-navy-900/70">
+                    Đạn ĐB: <strong className="text-sky-300">{totalSpecialAmmo} quả</strong>
+                  </div>
                 </div>
               </>
             ) : (
@@ -413,7 +422,7 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
                   <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-sky-500/10 border border-sky-400/40 text-xs text-sky-200">
                     <span className="inline-flex items-center gap-2">
                       <Loader2 className="w-4 h-4 animate-spin text-sky-400" />
-                      Đang tìm người chơi trực tuyến...
+                      Đang tìm người chơi...
                     </span>
                     <button
                       type="button"
@@ -452,8 +461,8 @@ export const CommandLobby: React.FC<CommandLobbyProps> = ({
       </main>
 
       {/* Clean Legal Footer */}
-      <footer className="max-w-5xl w-full mx-auto text-center text-[11px] text-slate-500">
-        Dự án mã nguồn mở MIT độc lập • Âm thanh & Nhạc nền CC0 Public Domain • Không liên kết với bất kỳ nhãn hiệu thương mại nào
+      <footer className="max-w-5xl w-full mx-auto text-center text-[11px] text-slate-500 px-2">
+        Dự án mã nguồn mở MIT độc lập • Âm thanh & Nhạc nền CC0 Public Domain • Không liên kết nhãn hiệu thương mại
       </footer>
     </div>
   );

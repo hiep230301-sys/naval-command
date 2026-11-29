@@ -659,7 +659,7 @@ export const PlacementView: React.FC<PlacementViewProps> = ({
                     setSelectedInstanceId(slot.instanceId);
                     playSound?.('click');
                   }}
-                  className={`shrink-0 w-40 lg:w-full px-2.5 lg:px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-left transition-all ${
+                  className={`shrink-0 w-56 lg:w-full px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-left transition-all ${
                     isSelected
                       ? 'bg-sky-500/15 border-sky-400'
                       : isPlaced
@@ -669,7 +669,7 @@ export const PlacementView: React.FC<PlacementViewProps> = ({
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-semibold text-slate-100 truncate">{def.name}</span>
+                      <span className="text-xs font-semibold text-slate-100">{def.name}</span>
                       {isPlaced && <Check className="w-3.5 h-3.5 text-teal-400 shrink-0" />}
                     </div>
                     {def.perkName && (

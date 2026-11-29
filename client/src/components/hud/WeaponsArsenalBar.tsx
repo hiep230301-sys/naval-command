@@ -122,9 +122,14 @@ export const WeaponsArsenalBar: React.FC<WeaponsArsenalBarProps> = ({
       ref={podRef}
       className="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 z-30 flex flex-col items-end gap-2"
     >
-      {/* Expanded 6-Icon Corner Palette */}
+      {/* Expanded 6-Icon Corner Palette — Full-width centered sheet on Mobile so nothing clips! */}
       {open && (
-        <div className="w-[300px] sm:w-[336px] rounded-2xl bg-navy-900/98 border border-navy-600 shadow-2xl backdrop-blur-md p-3 space-y-2.5">
+        <>
+          <div
+            className="fixed inset-0 bg-black/45 z-30 sm:hidden"
+            onClick={() => setOpen(false)}
+          />
+          <div className="fixed inset-x-3 bottom-16 sm:static sm:w-[340px] z-40 rounded-2xl bg-navy-900/98 border border-navy-600 shadow-2xl backdrop-blur-md p-3.5 space-y-2.5">
           <div className="flex items-center justify-between pb-1.5 border-b border-navy-800">
             <span className="text-xs font-bold text-white">
               Chọn Đạn Khai Hoả {specialLocked ? '(Đã dùng 1 đạn đặc biệt)' : ''}
@@ -204,11 +209,12 @@ export const WeaponsArsenalBar: React.FC<WeaponsArsenalBarProps> = ({
           </div>
 
           {/* Clear 2-line explanation of hovered/selected icon */}
-          <div className="p-2 rounded-xl bg-navy-950 border border-navy-800 text-[11px] leading-snug text-slate-300">
+          <div className="p-2.5 rounded-xl bg-navy-950 border border-navy-800 text-xs leading-relaxed text-slate-200">
             <strong className="text-sky-300">{WEAPON_DEFINITIONS[inspectedWeapon].name}:</strong>{' '}
             {WEAPON_SHORT_GUIDE[inspectedWeapon]}
           </div>
-        </div>
+          </div>
+        </>
       )}
 
       {/* Compact Torpedo Direction Switcher Pill (only when Torpedo is equipped) */}
