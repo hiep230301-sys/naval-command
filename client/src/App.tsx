@@ -480,7 +480,7 @@ export function App() {
             onLeaveRoom={handleLeaveRoom}
           />
 
-          <main className="flex-1 min-h-0 px-3 sm:px-6 py-2 relative flex items-center justify-center">
+          <main className="flex-1 min-h-0 px-2 sm:px-6 pt-2 pb-20 lg:pb-3 relative flex items-center justify-center">
             <BattleBoardsView
               gameState={gameState}
               selectedWeapon={selectedWeapon}

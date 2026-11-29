@@ -26,6 +26,7 @@ import {
   type Rotation,
 } from '@naval-command/shared';
 import { AudioControlPopover } from '../hud/AudioControlPopover';
+import { useViewportSize } from '../../hooks/useViewportSize';
 import {
   ArmorShieldIcon,
   NavalCrestIcon,
@@ -344,8 +345,16 @@ export const PlacementView: React.FC<PlacementViewProps> = ({
   const allPlaced =
     placedShips.length === preset.fleet.length && placedMines.length === preset.seaMineCount;
 
-  // Dynamic responsive cell size so 12x12, 16x16, and 20x20 all fit comfortably inside 1 screen!
-  const cellPx = boardSize <= 12 ? 36 : boardSize <= 16 ? 29 : 24;
+  const { width: vw, height: vh, isMobile } = useViewportSize();
+  const cellPx = useMemo(() => {
+    if (isMobile) {
+      const availW = Math.min(vw - 40, 520);
+      return Math.max(15, Math.min(34, Math.floor(availW / boardSize)));
+    }
+    const maxByH = Math.floor((vh - 165) / boardSize);
+    const ideal = boardSize <= 12 ? 38 : boardSize <= 16 ? 30 : 25;
+    return Math.max(18, Math.min(ideal, maxByH));
+  }, [isMobile, vw, vh, boardSize]);
 
   const copyInvite = async () => {
     try {
@@ -627,8 +636,8 @@ export const PlacementView: React.FC<PlacementViewProps> = ({
             </div>
           )}
 
-          {/* Scrollable Ship Roster */}
-          <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1">
+          {/* Responsive Ship Roster: Horizontal strip on Mobile, Vertical list on Desktop */}
+          <div className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-y-auto lg:flex-1 lg:min-h-0 pb-1 lg:pb-0 lg:pr-1">
             {preset.fleet.map((slot) => {
               const def = SHIP_DEFINITIONS[slot.classId];
               const isPlaced = placedByInstance.has(slot.instanceId);
@@ -650,7 +659,7 @@ export const PlacementView: React.FC<PlacementViewProps> = ({
                     setSelectedInstanceId(slot.instanceId);
                     playSound?.('click');
                   }}
-                  className={`w-full px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-left transition-all ${
+                  className={`shrink-0 w-40 lg:w-full px-2.5 lg:px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-left transition-all ${
                     isSelected
                       ? 'bg-sky-500/15 border-sky-400'
                       : isPlaced

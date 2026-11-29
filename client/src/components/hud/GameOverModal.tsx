@@ -47,7 +47,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
   if (minimized) {
     return (
-      <div className="fixed bottom-24 right-5 z-40">
+      <div className="fixed bottom-4 left-4 z-40">
         <button
           type="button"
           onClick={() => setMinimized(false)}

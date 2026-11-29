@@ -1,5 +1,12 @@
-import React, { useEffect } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Info } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ChevronUp,
+  X,
+} from 'lucide-react';
 import {
   WEAPON_DEFINITIONS,
   WEAPON_ORDER,
@@ -19,37 +26,31 @@ export interface WeaponsArsenalBarProps {
 
 const TORPEDO_DIRS: Array<{
   dir: TorpedoDirection;
-  label: string;
+  title: string;
   icon: React.ReactNode;
 }> = [
-  { dir: 'from_left', label: 'Trái sang', icon: <ArrowRight className="w-3.5 h-3.5" /> },
-  { dir: 'from_right', label: 'Phải sang', icon: <ArrowLeft className="w-3.5 h-3.5" /> },
-  { dir: 'from_top', label: 'Trên xuống', icon: <ArrowDown className="w-3.5 h-3.5" /> },
-  { dir: 'from_bottom', label: 'Dưới lên', icon: <ArrowUp className="w-3.5 h-3.5" /> },
+  { dir: 'from_left', title: 'Phóng từ Trái sang', icon: <ArrowRight className="w-3.5 h-3.5" /> },
+  { dir: 'from_right', title: 'Phóng từ Phải sang', icon: <ArrowLeft className="w-3.5 h-3.5" /> },
+  { dir: 'from_top', title: 'Phóng từ Trên xuống', icon: <ArrowDown className="w-3.5 h-3.5" /> },
+  { dir: 'from_bottom', title: 'Phóng từ Dưới lên', icon: <ArrowUp className="w-3.5 h-3.5" /> },
 ];
 
-const WEAPON_SUB_BADGE: Record<WeaponId, string> = {
-  standard: 'Bắn 1 ô • Vô hạn',
-  cross: 'Nổ 5 ô chữ thập (+)',
-  torpedo: 'Bắn xuyên hàng/cột',
-  carpet: 'Nổ 5/9 ô vùng 3×3',
-  napalm: 'Trúng tàu tự cháy lan',
-  sonar: 'Đếm tàu vùng 3×3',
+const WEAPON_TAG: Record<WeaponId, string> = {
+  standard: '1 ô • Vô hạn',
+  cross: 'Nổ 5 ô dấu +',
+  torpedo: 'Xuyên hàng/cột',
+  carpet: '5/9 ô vùng 3×3',
+  napalm: 'Cháy lan 1 ô',
+  sonar: 'Dò tàu 3×3',
 };
 
-const WEAPON_LIVE_HOWTO: Record<WeaponId, string> = {
-  standard:
-    'Cách dùng Pháo Thường: Rê chuột lên bàn cờ đối phương và bấm trái chuột để bắn 1 ô. Trúng tàu địch được bắn tiếp miễn phí!',
-  cross:
-    'Cách dùng Pháo Chùm (+): Chọn 1 ô làm tâm để nổ cùng lúc 5 ô hình dấu cộng (+). Rất hiệu quả để phá tàu chữ L, T, Z!',
-  torpedo:
-    'Cách dùng Ngư Lôi: Chọn hướng phóng bên phải (hoặc bấm phím R), rồi click vào hàng/cột muốn phóng — đạn nổ ngay khi chạm Tàu, Thuỷ lôi hoặc Đá ngầm đầu tiên!',
-  carpet:
-    'Cách dùng Rải Thảm 3×3: Bấm chọn tâm vùng 3×3 (9 ô) — máy bay sẽ thả 5 quả bom nổ ngẫu nhiên trong vùng đó để quét diện rộng!',
-  napalm:
-    'Cách dùng Đạn Napalm: Bắn vào 1 ô tàu địch — nếu tàu chưa chìm ngay, đầu lượt sau lửa TỰ ĐỘNG CHÁY LAN phá thêm 1 đốt liền kề của tàu đó!',
-  sonar:
-    'Cách dùng Quét Sonar: Bấm vào tâm vùng 3×3 để soi xem có bao nhiêu đốt tàu địch trong vùng đó (Tốn 1 hành động, không gây nổ, không phát hiện Tàu Ngầm).',
+const WEAPON_SHORT_GUIDE: Record<WeaponId, string> = {
+  standard: 'Bắn 1 ô đơn. Bắn trúng tàu địch được bắn tiếp miễn phí!',
+  cross: 'Nổ cùng lúc 5 ô hình dấu cộng (+) quanh ô bạn chạm.',
+  torpedo: 'Lao từ mép bản đồ vào, nổ ngay khi đụng Tàu, Mìn hoặc Đá ngầm đầu tiên.',
+  carpet: 'Rải bom nổ ngẫu nhiên 5 trên 9 ô trong vùng 3×3.',
+  napalm: 'Trúng tàu địch sẽ tự cháy lan phá thêm 1 đốt liền kề ở đầu lượt sau!',
+  sonar: 'Đếm số đốt tàu địch trong vùng 3×3 (Tốn 1 hành động, trừ Tàu Ngầm).',
 };
 
 export const WeaponsArsenalBar: React.FC<WeaponsArsenalBarProps> = ({
@@ -59,6 +60,10 @@ export const WeaponsArsenalBar: React.FC<WeaponsArsenalBarProps> = ({
   torpedoDirection,
   onChangeTorpedoDirection,
 }) => {
+  const [open, setOpen] = useState(false);
+  const [inspectedWeapon, setInspectedWeapon] = useState<WeaponId>(selectedWeapon);
+  const podRef = useRef<HTMLDivElement>(null);
+
   const specialLocked = gameState.specialWeaponUsedThisTurn;
 
   const isDisabled = (wId: WeaponId): boolean => {
@@ -67,6 +72,23 @@ export const WeaponsArsenalBar: React.FC<WeaponsArsenalBarProps> = ({
     return count <= 0 || specialLocked;
   };
 
+  useEffect(() => {
+    setInspectedWeapon(selectedWeapon);
+  }, [selectedWeapon]);
+
+  // Close corner palette when tapping outside
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (podRef.current && !podRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => window.removeEventListener('pointerdown', onPointerDown);
+  }, [open]);
+
+  // Keyboard hotkeys 1..6 on Desktop
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
@@ -79,6 +101,7 @@ export const WeaponsArsenalBar: React.FC<WeaponsArsenalBarProps> = ({
         if (!isDisabled(wId)) {
           e.preventDefault();
           onSelectWeapon(wId);
+          setOpen(false);
         }
       }
     };
@@ -87,120 +110,156 @@ export const WeaponsArsenalBar: React.FC<WeaponsArsenalBarProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameState.myWeapons, specialLocked, onSelectWeapon]);
 
+  const activeDef = WEAPON_DEFINITIONS[selectedWeapon];
+  const activeCount = gameState.myWeapons[selectedWeapon] ?? 0;
+  const totalRemainingSpecials = WEAPON_ORDER.filter((w) => w !== 'standard').reduce(
+    (sum, w) => sum + Math.max(0, gameState.myWeapons[w] ?? 0),
+    0
+  );
+
   return (
-    <footer className="shrink-0 px-3 sm:px-5 py-2 bg-navy-900/95 border-t border-navy-800">
-      <div className="max-w-6xl mx-auto space-y-1.5">
-        {/* Top Live Instruction Bar so player ALWAYS understands the selected weapon */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-navy-950/90 border border-navy-800 text-xs">
-          <div className="flex items-center gap-2 text-slate-200">
-            <Info className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-            {specialLocked && selectedWeapon === 'standard' ? (
-              <span>
-                <strong className="text-amber-300">Đã dùng 1 Đạn Đặc Biệt trong lượt này:</strong>{' '}
-                Hãy dùng <strong>Pháo Thường</strong> để bắn nốt các hành động còn lại!
-              </span>
-            ) : (
-              <span>{WEAPON_LIVE_HOWTO[selectedWeapon]}</span>
-            )}
+    <div
+      ref={podRef}
+      className="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 z-30 flex flex-col items-end gap-2"
+    >
+      {/* Expanded 6-Icon Corner Palette */}
+      {open && (
+        <div className="w-[300px] sm:w-[336px] rounded-2xl bg-navy-900/98 border border-navy-600 shadow-2xl backdrop-blur-md p-3 space-y-2.5">
+          <div className="flex items-center justify-between pb-1.5 border-b border-navy-800">
+            <span className="text-xs font-bold text-white">
+              Chọn Đạn Khai Hoả {specialLocked ? '(Đã dùng 1 đạn đặc biệt)' : ''}
+            </span>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="p-1 rounded-lg hover:bg-navy-800 text-slate-400 hover:text-white"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
 
-          {selectedWeapon === 'torpedo' && (
-            <div className="flex items-center gap-1">
-              <span className="text-[11px] text-sky-300 font-medium mr-1">Hướng phóng [R]:</span>
-              {TORPEDO_DIRS.map((d) => (
+          <div className="grid grid-cols-3 gap-1.5">
+            {WEAPON_ORDER.map((wId, idx) => {
+              const def = WEAPON_DEFINITIONS[wId];
+              const count = gameState.myWeapons[wId] ?? 0;
+              const disabled = isDisabled(wId);
+              const active = selectedWeapon === wId;
+
+              return (
                 <button
-                  key={d.dir}
+                  key={wId}
                   type="button"
-                  onClick={() => onChangeTorpedoDirection(d.dir)}
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors ${
-                    torpedoDirection === d.dir
-                      ? 'bg-sky-500 text-slate-950'
-                      : 'bg-navy-850 border border-navy-700 text-slate-300 hover:text-white'
+                  onMouseEnter={() => setInspectedWeapon(wId)}
+                  onClick={() => {
+                    setInspectedWeapon(wId);
+                    if (!disabled) {
+                      onSelectWeapon(wId);
+                      setOpen(false);
+                    }
+                  }}
+                  className={`relative flex flex-col items-center justify-center p-2 rounded-xl border text-center transition-all ${
+                    active
+                      ? 'bg-sky-500 text-slate-950 border-sky-300 shadow-md'
+                      : disabled
+                      ? 'bg-navy-950/60 border-navy-850 text-slate-600 opacity-60'
+                      : 'bg-navy-850 hover:bg-navy-800 border-navy-700 text-slate-200'
                   }`}
                 >
-                  {d.icon}
-                  <span>{d.label}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* 6 Weapon Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5">
-          {WEAPON_ORDER.map((wId, index) => {
-            const def = WEAPON_DEFINITIONS[wId];
-            const count = gameState.myWeapons[wId] ?? 0;
-            const disabled = isDisabled(wId);
-            const active = selectedWeapon === wId;
-
-            return (
-              <button
-                key={wId}
-                type="button"
-                disabled={disabled}
-                title={
-                  disabled && specialLocked && count > 0
-                    ? 'Mỗi lượt chỉ được bắn tối đa 1 Đạn Đặc Biệt'
-                    : def.description
-                }
-                onClick={() => onSelectWeapon(wId)}
-                className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border text-left transition-all ${
-                  active
-                    ? 'bg-sky-500 text-slate-950 border-sky-300 shadow-md shadow-sky-500/20'
-                    : disabled
-                    ? 'bg-navy-950/45 border-navy-850 text-slate-600 cursor-not-allowed'
-                    : 'bg-navy-850 hover:bg-navy-800 border-navy-700 text-slate-200'
-                }`}
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <div
-                    className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
-                      active
-                        ? 'bg-slate-950/15 text-slate-950'
-                        : disabled
-                        ? 'bg-navy-900 text-slate-600'
-                        : 'bg-navy-950 text-sky-300'
+                  <span
+                    className={`absolute top-1 left-1.5 font-mono text-[9px] ${
+                      active ? 'text-slate-900/75' : 'text-slate-500'
                     }`}
                   >
-                    <WeaponVectorIcon weaponId={wId} className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold truncate leading-tight">
-                      [{index + 1}] {def.shortName}
-                    </div>
-                    <div
-                      className={`text-[10px] truncate mt-0.5 ${
-                        active
-                          ? 'text-slate-900/80 font-medium'
-                          : disabled
-                          ? 'text-slate-600'
-                          : 'text-slate-400'
-                      }`}
-                    >
-                      {WEAPON_SUB_BADGE[wId]}
-                    </div>
-                  </div>
-                </div>
+                    {idx + 1}
+                  </span>
 
-                <span
-                  className={`px-1.5 py-0.5 rounded font-mono text-xs font-bold shrink-0 ${
-                    active
-                      ? 'bg-slate-950/20 text-slate-950'
-                      : count === -1
-                      ? 'bg-navy-950 text-slate-300'
-                      : count > 0
-                      ? 'bg-navy-950 text-sky-300'
-                      : 'bg-navy-950 text-slate-600'
-                  }`}
-                >
-                  {count === -1 ? '∞' : count}
-                </span>
-              </button>
-            );
-          })}
+                  <span
+                    className={`absolute top-1 right-1.5 px-1 rounded font-mono text-[10px] font-bold ${
+                      active
+                        ? 'bg-slate-950/20 text-slate-950'
+                        : count === -1
+                        ? 'text-slate-400'
+                        : count > 0
+                        ? 'text-sky-300'
+                        : 'text-slate-600'
+                    }`}
+                  >
+                    {count === -1 ? '∞' : count}
+                  </span>
+
+                  <WeaponVectorIcon weaponId={wId} className="w-5 h-5 mt-2 mb-1" />
+                  <div className="text-[11px] font-bold leading-tight truncate w-full">
+                    {def.shortName}
+                  </div>
+                  <div
+                    className={`text-[9px] truncate w-full mt-0.5 ${
+                      active ? 'text-slate-900/80 font-medium' : 'text-slate-400'
+                    }`}
+                  >
+                    {WEAPON_TAG[wId]}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Clear 2-line explanation of hovered/selected icon */}
+          <div className="p-2 rounded-xl bg-navy-950 border border-navy-800 text-[11px] leading-snug text-slate-300">
+            <strong className="text-sky-300">{WEAPON_DEFINITIONS[inspectedWeapon].name}:</strong>{' '}
+            {WEAPON_SHORT_GUIDE[inspectedWeapon]}
+          </div>
         </div>
-      </div>
-    </footer>
+      )}
+
+      {/* Compact Torpedo Direction Switcher Pill (only when Torpedo is equipped) */}
+      {selectedWeapon === 'torpedo' && (
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-navy-900/95 border border-sky-400/50 shadow-xl backdrop-blur-md">
+          {TORPEDO_DIRS.map((d) => (
+            <button
+              key={d.dir}
+              type="button"
+              title={d.title}
+              onClick={() => onChangeTorpedoDirection(d.dir)}
+              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
+                torpedoDirection === d.dir
+                  ? 'bg-sky-500 text-slate-950 font-bold'
+                  : 'bg-navy-850 text-slate-300 hover:text-white'
+              }`}
+            >
+              {d.icon}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Floating Corner Weapon Trigger Icon Button */}
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="group flex items-center gap-2.5 pl-2.5 pr-3 py-2 rounded-2xl bg-navy-900/95 hover:bg-navy-850 border-2 border-sky-400/70 shadow-2xl shadow-black/60 backdrop-blur-md transition-all active:scale-95"
+        title="Bấm để mở Kho Đạn (Phím tắt 1-6)"
+      >
+        <div className="relative w-10 h-10 rounded-xl bg-sky-500 text-slate-950 flex items-center justify-center shadow-inner shrink-0">
+          <WeaponVectorIcon weaponId={selectedWeapon} className="w-5 h-5" />
+          <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.2 rounded-full bg-navy-950 border border-sky-400 text-sky-300 font-mono text-[10px] font-bold">
+            {activeCount === -1 ? '∞' : activeCount}
+          </span>
+        </div>
+
+        <div className="text-left">
+          <div className="text-xs font-bold text-white leading-tight flex items-center gap-1">
+            <span>{activeDef.shortName}</span>
+            <ChevronUp
+              className={`w-3.5 h-3.5 text-sky-400 transition-transform ${
+                open ? 'rotate-180' : ''
+              }`}
+            />
+          </div>
+          <div className="text-[10px] text-sky-300/90 leading-tight mt-0.5">
+            Đổi đạn ({totalRemainingSpecials} quả ĐB)
+          </div>
+        </div>
+      </button>
+    </div>
   );
 };
